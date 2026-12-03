@@ -1,0 +1,32 @@
+{
+  "routines": [
+    {
+      "id": "dia-a",
+      "name": "Día A: Empuje",
+      "exercises": [
+        { "name": "Press banca", "sets": 4, "reps": "6-8", "weight": 60, "rest": 120, "note": "Escápulas atrás, pies firmes" },
+        { "name": "Press militar", "sets": 3, "reps": 10, "weight": 30, "rest": 90 },
+        { "name": "Fondos", "sets": 3, "reps": 12, "rest": 60 },
+        { "name": "Plancha", "sets": 3, "time": 45, "rest": 45 }
+      ]
+    },
+    {
+      "id": "dia-b",
+      "name": "Día B: Tirón",
+      "exercises": [
+        { "name": "Remo con barra", "sets": 4, "reps": "8-10", "weight": 50, "rest": 120 },
+        { "name": "Dominadas", "sets": 3, "reps": 8, "rest": 90 },
+        { "name": "Curl de bíceps", "sets": 3, "reps": 12, "weight": 12, "rest": 60 }
+      ]
+    },
+    {
+      "id": "dia-c",
+      "name": "Día C: Pierna",
+      "exercises": [
+        { "name": "Sentadilla", "sets": 4, "reps": 8, "weight": 70, "rest": 150 },
+        { "name": "Peso muerto rumano", "sets": 3, "reps": 10, "weight": 60, "rest": 120 },
+        { "name": "Zancadas", "sets": 3, "reps": 12, "weight": 16, "rest": 60 }
+      ]
+    }
+  ]
+}
