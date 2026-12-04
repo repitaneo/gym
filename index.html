@@ -74,6 +74,11 @@ textarea{width:100%;font:14px/1.4 ui-monospace,Menlo,monospace;padding:12px;bord
 .chk.go{color:var(--acc);border-color:var(--acc);font-size:18px}
 .set.run{border:2px solid var(--acc)}
 .top .tgt{flex:1}
+.set.tw input{font-size:22px}
+@media(max-width:400px){.chk{width:46px;height:46px}.set{gap:8px;padding:10px}}
+:root{--int:#c76a12}@media(prefers-color-scheme:dark){:root{--int:#f0a04b}}
+.tag{font-style:normal;display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;padding:1px 8px;border-radius:999px;border:1.5px solid currentColor;margin-right:4px}
+.tag.f{color:var(--acc)}.tag.i{color:var(--int)}
 </style>
 </head>
 <body>
@@ -91,7 +96,7 @@ const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isN
 const first = v => typeof v === 'string' ? num(v.split('-')[0]) : v;
 const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const dstr = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-const sfmt = s => s.time != null ? s.time + ' s' : (s.weight != null ? s.weight + '×' : '') + s.reps;
+const sfmt = s => s.time != null ? (s.weight != null ? s.weight + ' kg · ' : '') + s.time + ' s' : (s.weight != null ? s.weight + '×' : '') + s.reps;
 const vol = w => w.exercises.reduce((a, e) => a + e.sets.filter(s => s.done).reduce((b, s) => b + (s.weight || 0) * (s.reps || 0), 0), 0);
 const weekStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
 const weeksAgo = t => Math.round((weekStart(Date.now()) - weekStart(t)) / 6048e5);
@@ -105,10 +110,20 @@ if (cur && !Array.isArray(cur.exercises)) cur = null;
 let view = 'home', exIdx = 0, editing = false, statEx = '';
 const saveCur = () => LS.set('gym.cur', cur), savePlan = () => LS.set('gym.plan', plan), saveHist = () => LS.set('gym.hist', hist);
 
-const TEMPLATE = { routines: [{ id: 'dia-1', name: 'Día 1: Pierna', minutes: 45, exercises: [
-  { name: 'Sentadilla', sets: 4, reps: '6-8', weight: 40, note: 'Espalda recta' },
-  { name: 'Zancadas', sets: 3, reps: 10, weight: 12 },
-  { name: 'Plancha', sets: 3, time: 45, rest: 30 }] }] };
+const TEMPLATE = { routines: [
+  { id: 'pierna-fuerza', name: 'Pierna (fuerza)', type: 'fuerza', zona: 'pierna', minutes: 45, exercises: [
+    { name: 'Sentadilla', sets: 4, reps: '6-8', weight: 40, note: 'Espalda recta' },
+    { name: 'Zancadas', sets: 3, reps: 10, weight: 12 },
+    { name: 'Plancha', sets: 3, time: 45, rest: 30 }] },
+  { id: 'tronco-hiit', name: 'Tronco (HIIT)', type: 'intervalos', zona: 'tronco', work: 45, rest: 15, minutes: 25, exercises: [
+    { name: 'Flexiones', sets: 4 },
+    { name: 'Remo a un brazo', sets: 4, weight: 10 }] }] };
+const TYPES = { fuerza: 'fuerza', strength: 'fuerza', intervalos: 'intervalos', intervals: 'intervalos' };
+const ZONAS = ['pierna', 'tronco', 'completo'];
+const ZN = { pierna: 'Pierna', tronco: 'Tronco', completo: 'Completo', '': 'Sin zona' };
+const clean = s => String(s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const typeOf = r => r.type || (r.exercises.every(e => e.time != null) ? 'intervalos' : 'fuerza');
+const tag = r => { const t = typeOf(r); return `<em class="tag ${t === 'intervalos' ? 'i' : 'f'}">${t === 'intervalos' ? 'INTERVALOS' : 'FUERZA'}</em>`; };
 
 /* ---------- carga de planes (JSON) ---------- */
 function normalize(d) {   // acepta {routines:[...]} y, por compatibilidad, el formato antiguo con usuarios
@@ -118,22 +133,26 @@ function normalize(d) {   // acepta {routines:[...]} y, por compatibilidad, el f
   return rs.map((r, i) => {
     if (!r || !r.name || !Array.isArray(r.exercises) || !r.exercises.length) throw new Error('La rutina ' + (i + 1) + ' necesita "name" y una lista "exercises".');
     const slug = String(r.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    return {
-      id: String(r.id || slug), name: String(r.name), ...(r.minutes ? { minutes: r.minutes } : {}),
-      exercises: r.exercises.map((e, j) => {
-        const where = 'Rutina "' + r.name + '", ejercicio ' + (j + 1);
-        if (!e || !e.name) throw new Error(where + ': falta "name".');
-        const sets = Math.max(1, parseInt(e.sets) || 1), note = e.note ? { note: String(e.note) } : {};
-        if (e.time != null) {   // por tiempo: actividad (time) y descanso (rest), en segundos
-          const t = num(e.time);
-          if (!(t > 0)) throw new Error(where + ': "time" debe ser un número de segundos.');
-          return { name: String(e.name), sets, time: t, rest: Math.max(0, num(e.rest) || 0), ...note };
-        }
-        if (e.reps == null || !/^\d+(-\d+)?$/.test(String(e.reps).trim())) throw new Error(where + ': falta "reps" (por ejemplo 10 u "8-12") o "time".');
-        const w = num(e.weight);
-        return { name: String(e.name), sets, reps: typeof e.reps === 'number' ? e.reps : String(e.reps).trim(), ...(w != null ? { weight: w } : {}), ...note };
-      })
-    };
+    const label = 'Rutina "' + r.name + '"';
+    let type = null, zona = '';
+    if (r.type != null) { type = TYPES[clean(r.type)]; if (!type) throw new Error(label + ': "type" debe ser "fuerza" o "intervalos".'); }
+    if (r.zona != null) { zona = clean(r.zona); if (!ZONAS.includes(zona)) throw new Error(label + ': "zona" debe ser "pierna", "tronco" o "completo".'); }
+    const wk = num(r.work), dr = num(r.rest);   // valores por defecto de la rutina para ejercicios por tiempo
+    const exercises = r.exercises.map((e, j) => {
+      const where = label + ', ejercicio ' + (j + 1);
+      if (!e || !e.name) throw new Error(where + ': falta "name".');
+      const sets = Math.max(1, parseInt(e.sets) || 1), note = e.note ? { note: String(e.note) } : {}, w = num(e.weight), wt = w != null ? { weight: w } : {};
+      const tm = e.time != null ? e.time : (e.reps == null && wk > 0 ? wk : null);
+      if (tm != null) {   // por tiempo: actividad (time) y descanso (rest), en segundos
+        const t = num(tm);
+        if (!(t > 0)) throw new Error(where + ': "time" debe ser un número de segundos.');
+        return { name: String(e.name), sets, time: t, rest: Math.max(0, num(e.rest != null ? e.rest : dr) || 0), ...wt, ...note };
+      }
+      if (e.reps == null || !/^\d+(-\d+)?$/.test(String(e.reps).trim())) throw new Error(where + ': falta "reps" (por ejemplo 10 u "8-12") o "time".');
+      return { name: String(e.name), sets, reps: typeof e.reps === 'number' ? e.reps : String(e.reps).trim(), ...wt, ...note };
+    });
+    if (type === 'intervalos' && exercises.some(e => e.reps != null)) throw new Error(label + ': una rutina de intervalos solo admite ejercicios por tiempo (usa "time", o "work" en la rutina).');
+    return { id: String(r.id || slug), name: String(r.name), type: type || (exercises.every(e => e.time != null) ? 'intervalos' : 'fuerza'), zona, ...(r.minutes ? { minutes: r.minutes } : {}), exercises };
   });
 }
 function loadData(d) {
@@ -181,9 +200,9 @@ function startWorkout(r) {
     exercises: r.exercises.map(e => {
       const t = e.time != null;
       return {
-        name: e.name, note: e.note || '', mode: t ? 'time' : 'reps', hasW: !t && e.weight != null,
-        reps: t ? undefined : e.reps, time: t ? e.time : undefined, rest: t ? e.rest || 0 : 0, pw: t ? undefined : e.weight,
-        sets: Array.from({ length: e.sets }, () => ({ reps: t ? undefined : first(e.reps), weight: t ? undefined : e.weight, time: t ? e.time : undefined, done: false }))
+        name: e.name, note: e.note || '', mode: t ? 'time' : 'reps', hasW: e.weight != null,
+        reps: t ? undefined : e.reps, time: t ? e.time : undefined, rest: t ? e.rest || 0 : 0, pw: e.weight,
+        sets: Array.from({ length: e.sets }, () => ({ reps: t ? undefined : first(e.reps), weight: e.weight, time: t ? e.time : undefined, done: false }))
       };
     })
   };
@@ -192,22 +211,26 @@ function startWorkout(r) {
 function saveEdit() {
   const e = cur.exercises[exIdx], t = e.mode === 'time', v = id => $('#' + id).value.trim(), n = parseInt(v('ed-sets'));
   if (!(n >= 1 && n <= 20)) return alert('Las series deben estar entre 1 y 20.');
-  let a, r, reps, w;
+  const w = v('ed-w') === '' ? undefined : num(v('ed-w'));
+  if (v('ed-w') !== '' && w === undefined) return alert('Peso no válido.');
+  let a, r, reps;
   if (t) {
     a = num(v('ed-time')); r = num(v('ed-rest'));
     if (!(a > 0) || r == null || r < 0) return alert('Pon una actividad mayor que 0 y un descanso de 0 o más.');
   } else {
-    reps = v('ed-reps'); w = v('ed-w') === '' ? undefined : num(v('ed-w'));
+    reps = v('ed-reps');
     if (!/^\d+(-\d+)?$/.test(reps)) return alert('Repeticiones no válidas (por ejemplo 10 u 8-12).');
   }
   while (e.sets.length < n) e.sets.push({ done: false });
   e.sets.length = n;
-  if (t) { e.time = a; e.rest = r; } else { e.reps = reps; e.pw = w; e.hasW = w !== undefined; }
-  e.sets.forEach(s => { if (!s.done) { if (t) s.time = a; else { s.reps = first(reps); s.weight = w; } } });
+  e.pw = w; e.hasW = w !== undefined;
+  if (t) { e.time = a; e.rest = r; } else e.reps = reps;
+  e.sets.forEach(s => { if (!s.done) { s.weight = w; if (t) s.time = a; else s.reps = first(reps); } });
   const rt = plan.routines.find(x => x.id === cur.routineId), d = rt && rt.exercises.find(x => x.name === e.name);
   if (d) {   // queda guardado en la rutina para las próximas veces
     d.sets = n;
-    if (t) { d.time = a; d.rest = r; } else { d.reps = reps; if (w === undefined) delete d.weight; else d.weight = w; }
+    if (w === undefined) delete d.weight; else d.weight = w;
+    if (t) { d.time = a; d.rest = r; } else d.reps = reps;
     savePlan();
   }
   editing = false; saveCur(); draw(true);
@@ -255,15 +278,20 @@ async function keepAwake() { try { await navigator.wakeLock.request('screen'); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cur) keepAwake(); });
 
 /* ---------- vistas ---------- */
+function routineCard(r) {
+  const st = stats(r.id);
+  const dates = st.last.length
+    ? st.last.map(h => `<span class="dt ${h.complete ? 'ok' : 'ko'}">${h.complete ? '✓' : '✗'} ${dstr(h.start)} · ${weekLabel(h.start)}</span>`).join('')
+    : '<span class="dt mut">Sin entrenamientos todavía</span>';
+  return `<button class="card" data-act="start" data-id="${esc(r.id)}"><b>${esc(r.name)}</b>
+    <span>${tag(r)} ${r.exercises.length} ejercicios${r.minutes ? ' · ~' + r.minutes + ' min' : ''} · completada ${st.count} ${st.count === 1 ? 'vez' : 'veces'}</span>${dates}</button>`;
+}
 function home() {
-  const cards = plan.routines.map(r => {
-    const st = stats(r.id);
-    const dates = st.last.length
-      ? st.last.map(h => `<span class="dt ${h.complete ? 'ok' : 'ko'}">${h.complete ? '✓' : '✗'} ${dstr(h.start)} · ${weekLabel(h.start)}</span>`).join('')
-      : '<span class="dt mut">Sin entrenamientos todavía</span>';
-    return `<button class="card" data-act="start" data-id="${esc(r.id)}"><b>${esc(r.name)}</b>
-      <span>${r.exercises.length} ejercicios${r.minutes ? ' · ~' + r.minutes + ' min' : ''} · completada ${st.count} ${st.count === 1 ? 'vez' : 'veces'}</span>${dates}</button>`;
-  }).join('') || '<div class="hw"><b>Aún no hay rutinas</b><p class="mut">Carga tu plan en JSON desde "Plan". Allí tienes también una plantilla con el formato.</p></div>';
+  const order = r => typeOf(r) === 'fuerza' ? 0 : 1;
+  const groups = ['pierna', 'tronco', 'completo', ''].map(z => ({ z, rs: plan.routines.filter(r => (r.zona || '') === z).sort((a, b) => order(a) - order(b)) })).filter(g => g.rs.length);
+  const heads = groups.length > 1 || (groups.length === 1 && groups[0].z !== '');
+  const cards = groups.map(g => (heads ? `<h3>${ZN[g.z]}</h3>` : '') + g.rs.map(routineCard).join('')).join('')
+    || '<div class="hw"><b>Aún no hay rutinas</b><p class="mut">Carga tu plan en JSON desde "Plan". Allí tienes también una plantilla con el formato.</p></div>';
   return '<h1>Gimnasio</h1>' +
     (cur ? `<button class="card cont" data-act="resume"><b>Continuar entrenamiento</b><span>${esc(cur.name)}</span></button>` : '') + cards +
     '<div class="nav"><button class="btn" data-act="hist">Historial</button><button class="btn" data-act="stats">Progreso</button><button class="btn" data-act="plan">Plan</button></div>';
@@ -272,14 +300,15 @@ function editorHtml(e) {
   const t = e.mode === 'time';
   return `<div class="ed"><label>Series<input id="ed-sets" inputmode="numeric" value="${e.sets.length}"></label>` +
     (t ? `<label>Actividad (s)<input id="ed-time" inputmode="numeric" value="${e.time}"></label><label>Descanso (s)<input id="ed-rest" inputmode="numeric" value="${e.rest}"></label>`
-       : `<label>Repeticiones<input id="ed-reps" value="${esc(e.reps)}"></label><label>Peso (kg)<input id="ed-w" inputmode="decimal" value="${e.pw ?? ''}"></label>`) +
-    `<div class="nav"><button class="btn" data-act="edcancel">Cancelar</button><button class="btn p" data-act="edsave">Guardar</button></div>
+       : `<label>Repeticiones<input id="ed-reps" value="${esc(e.reps)}"></label>`) +
+    `<label>Peso (kg)<input id="ed-w" inputmode="decimal" value="${e.pw ?? ''}"></label>
+    <div class="nav"><button class="btn" data-act="edcancel">Cancelar</button><button class="btn p" data-act="edsave">Guardar</button></div>
     <p class="mut">Se guarda en la rutina para las próximas veces.</p></div>`;
 }
 function workout() {
   const e = cur.exercises[exIdx], t = e.mode === 'time', lt = lastTime(e.name), n = cur.exercises.length;
   const dots = cur.exercises.map((x, i) => `<i class="${i === exIdx ? 'on' : x.sets.every(s => s.done) ? 'ok' : ''}"></i>`).join('');
-  const rows = e.sets.map((s, i) => `<div class="set ${s.done ? 'done' : ''} ${T && T.ei === exIdx && T.si === i ? 'run' : ''}"><span class="n">${i + 1}</span>` +
+  const rows = e.sets.map((s, i) => `<div class="set ${s.done ? 'done' : ''} ${T && T.ei === exIdx && T.si === i ? 'run' : ''} ${e.hasW && t ? 'tw' : ''}"><span class="n">${i + 1}</span>` +
     (e.hasW ? `<label><input inputmode="decimal" data-f="weight" data-i="${i}" value="${s.weight ?? ''}"><small>kg</small></label>` : '') +
     (t ? `<label><input inputmode="numeric" data-f="time" data-i="${i}" value="${s.time ?? ''}"><small>s</small></label><button class="chk go" data-act="go" data-i="${i}" aria-label="Iniciar serie">\u25B6\uFE0E</button>`
        : `<label><input inputmode="numeric" data-f="reps" data-i="${i}" value="${s.reps ?? ''}"><small>reps</small></label>`) +
@@ -342,7 +371,7 @@ function statsView() {
 }
 function planView() {
   const list = plan.routines.map(r => `<div class="hw"><div class="top"><b>${esc(r.name)}</b><button class="btn s d" data-act="delr" data-id="${esc(r.id)}">Borrar</button></div>
-    <p class="mut">${r.exercises.length} ejercicios</p></div>`).join('') || '<p class="mut">No hay rutinas cargadas.</p>';
+    <p class="mut">${tag(r)} ${r.exercises.length} ejercicios · ${ZN[r.zona || '']}</p></div>`).join('') || '<p class="mut">No hay rutinas cargadas.</p>';
   return `<div class="top"><button class="link" data-act="home">‹ Inicio</button></div><h1>Plan</h1><div id="flash"></div>
     <h3>Cargar rutinas</h3>
     <textarea id="paste" rows="7" placeholder="Pega aquí tu JSON"></textarea>

@@ -1,0 +1,51 @@
+{
+  "routines": [
+    {
+      "id": "marcos-pierna", "name": "Pierna monopodal", "type": "fuerza", "zona": "pierna", "minutes": 60,
+      "exercises": [
+        {"name": "Movilidad de cadera y tobillo", "sets": 2, "time": 45, "rest": 15, "note": "Círculos de cadera, rodilla a la pared y sentadilla profunda con pausa"},
+        {"name": "Sentadilla búlgara", "sets": 3, "reps": 8, "weight": 12, "note": "Reps por pierna. Peso: kg por mancuerna. Tronco erguido, rodilla estable"},
+        {"name": "Peso muerto rumano a una pierna", "sets": 3, "reps": 8, "weight": 12, "note": "Reps por pierna. Cadera hacia atrás, espalda neutra"},
+        {"name": "Hip thrust a una pierna", "sets": 3, "reps": 10, "weight": 15, "note": "Reps por pierna. Mancuerna sobre la cadera, pausa de 1 s arriba"},
+        {"name": "Step-up al cajón", "sets": 3, "reps": 10, "weight": 10, "note": "Reps por pierna. Peso: kg por mancuerna. Sube sin impulsarte con la otra pierna"},
+        {"name": "Elevación de gemelos a una pierna", "sets": 3, "reps": 12, "weight": 12, "note": "Reps por pierna. Sobre un escalón, recorrido completo y bajada lenta"},
+        {"name": "Curl femoral deslizante a una pierna", "sets": 3, "reps": 8, "note": "Reps por pierna. Con toalla o discos deslizantes, bajada controlada"},
+        {"name": "Abducción de cadera tumbada", "sets": 2, "reps": 15, "note": "Reps por lado. Glúteo medio, clave para estabilizar la zancada"},
+        {"name": "Plancha lateral", "sets": 2, "time": 30, "rest": 30, "note": "Segundos por lado"}
+      ]
+    },
+    {
+      "id": "marcos-tronco", "name": "Tronco superior", "type": "fuerza", "zona": "tronco", "minutes": 60,
+      "exercises": [
+        {"name": "Movilidad de hombros y torácica", "sets": 2, "time": 45, "rest": 15, "note": "Círculos de brazos, wall slides y rotaciones de tronco"},
+        {"name": "Remo con mancuerna a un brazo", "sets": 4, "reps": 10, "weight": 18, "note": "Reps por brazo. Apoyo en banco, codo pegado al cuerpo"},
+        {"name": "Press de pecho con mancuernas", "sets": 3, "reps": 10, "weight": 18, "note": "Peso: kg por mancuerna"},
+        {"name": "Press militar con mancuernas", "sets": 3, "reps": 10, "weight": 10, "note": "Peso: kg por mancuerna. Abdomen firme, sin arquear la espalda"},
+        {"name": "Remo inclinado con dos mancuernas", "sets": 3, "reps": 12, "weight": 10, "note": "Peso: kg por mancuerna. Tronco a 45°, junta las escápulas"},
+        {"name": "Pájaros con mancuernas", "sets": 3, "reps": 15, "weight": 4, "note": "Peso: kg por mancuerna. Deltoides posterior y postura al correr"},
+        {"name": "Rotación externa de hombro", "sets": 2, "reps": 15, "weight": 3, "note": "Reps por brazo. Tumbado de lado, codo pegado al costado"},
+        {"name": "Extensión de tríceps sobre la cabeza", "sets": 3, "reps": 12, "weight": 12, "note": "Una mancuerna a dos manos"},
+        {"name": "Plancha frontal", "sets": 3, "time": 45, "rest": 30},
+        {"name": "Dead bug", "sets": 2, "reps": 10, "note": "Reps por lado. Lumbar pegada al suelo"}
+      ]
+    },
+    {
+      "id": "marcos-completo", "name": "Completo", "type": "fuerza", "zona": "completo", "minutes": 90,
+      "exercises": [
+        {"name": "Movilidad de cadera y tobillo", "sets": 2, "time": 60, "rest": 15, "note": "Círculos de cadera, rodilla a la pared y sentadilla profunda con pausa"},
+        {"name": "Sentadilla búlgara", "sets": 3, "reps": 8, "weight": 12, "note": "Reps por pierna. Peso: kg por mancuerna. Tronco erguido, rodilla estable"},
+        {"name": "Peso muerto rumano a una pierna", "sets": 3, "reps": 8, "weight": 12, "note": "Reps por pierna. Cadera hacia atrás, espalda neutra"},
+        {"name": "Hip thrust a una pierna", "sets": 3, "reps": 10, "weight": 15, "note": "Reps por pierna. Mancuerna sobre la cadera, pausa de 1 s arriba"},
+        {"name": "Step-up al cajón", "sets": 3, "reps": 10, "weight": 10, "note": "Reps por pierna. Peso: kg por mancuerna. Sube sin impulsarte con la otra pierna"},
+        {"name": "Elevación de gemelos a una pierna", "sets": 3, "reps": 12, "weight": 12, "note": "Reps por pierna. Sobre un escalón, recorrido completo y bajada lenta"},
+        {"name": "Curl femoral deslizante a una pierna", "sets": 2, "reps": 8, "note": "Reps por pierna. Con toalla o discos deslizantes, bajada controlada"},
+        {"name": "Remo con mancuerna a un brazo", "sets": 3, "reps": 10, "weight": 18, "note": "Reps por brazo. Apoyo en banco, codo pegado al cuerpo"},
+        {"name": "Press de pecho con mancuernas", "sets": 3, "reps": 10, "weight": 18, "note": "Peso: kg por mancuerna"},
+        {"name": "Press militar con mancuernas", "sets": 3, "reps": 10, "weight": 10, "note": "Peso: kg por mancuerna. Abdomen firme, sin arquear la espalda"},
+        {"name": "Pájaros con mancuernas", "sets": 3, "reps": 15, "weight": 4, "note": "Peso: kg por mancuerna. Deltoides posterior y postura al correr"},
+        {"name": "Rotación externa de hombro", "sets": 2, "reps": 15, "weight": 3, "note": "Reps por brazo. Tumbado de lado, codo pegado al costado"},
+        {"name": "Plancha frontal", "sets": 3, "time": 45, "rest": 30}
+      ]
+    }
+  ]
+}

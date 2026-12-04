@@ -1,0 +1,53 @@
+{
+  "routines": [
+    {
+      "id": "eva-pierna", "name": "Pierna", "type": "fuerza", "zona": "pierna", "minutes": 60,
+      "exercises": [
+        {"name": "Movilidad de cadera y activación de glúteo", "sets": 2, "time": 45, "rest": 15, "note": "Círculos de cadera, puente isométrico y almeja con banda"},
+        {"name": "Sentadilla con barra", "sets": 4, "reps": 8, "weight": 30, "note": "Profundidad cómoda, rodillas siguiendo la línea de los pies"},
+        {"name": "Peso muerto rumano con barra", "sets": 3, "reps": 10, "weight": 30, "note": "Cadera atrás, espalda neutra, barra pegada a las piernas"},
+        {"name": "Prensa de piernas", "sets": 3, "reps": 12, "weight": 60, "note": "Recorrido controlado, sin bloquear las rodillas"},
+        {"name": "Hip thrust con barra", "sets": 3, "reps": 10, "weight": 40, "note": "Pausa de 1 s arriba, mentón hacia el pecho"},
+        {"name": "Zancadas con mancuernas", "sets": 3, "reps": 10, "weight": 8, "note": "Reps por pierna. Peso: kg por mancuerna"},
+        {"name": "Curl femoral en máquina", "sets": 3, "reps": 12, "weight": 25},
+        {"name": "Elevación de gemelos de pie", "sets": 3, "reps": 15, "weight": 30, "note": "Pausa arriba y bajada lenta"},
+        {"name": "Plancha frontal", "sets": 3, "time": 45, "rest": 30, "note": "Core firme: base de la postura sobre la bici"},
+        {"name": "Dead bug", "sets": 3, "reps": 10, "note": "Reps por lado. Lumbar pegada al suelo"}
+      ]
+    },
+    {
+      "id": "eva-tronco", "name": "Tronco superior", "type": "fuerza", "zona": "tronco", "minutes": 60,
+      "exercises": [
+        {"name": "Movilidad torácica y escapular", "sets": 2, "time": 45, "rest": 15, "note": "Rotaciones de tronco, gato-camello y wall slides"},
+        {"name": "Jalón al pecho", "sets": 4, "reps": 10, "weight": 30, "note": "Lleva la barra al pecho, escápulas abajo y atrás"},
+        {"name": "Press de pecho con mancuernas", "sets": 3, "reps": 10, "weight": 10, "note": "Peso: kg por mancuerna"},
+        {"name": "Remo sentada en polea baja", "sets": 4, "reps": 12, "weight": 30, "note": "Pecho abierto, junta las escápulas sin encogerte"},
+        {"name": "Press militar con mancuernas", "sets": 3, "reps": 10, "weight": 6, "note": "Peso: kg por mancuerna"},
+        {"name": "Face pull en polea", "sets": 3, "reps": 15, "weight": 12, "note": "Tira hacia la cara con los codos altos"},
+        {"name": "Extensión de tríceps en polea", "sets": 3, "reps": 12, "weight": 15, "note": "Descarga de los brazos sobre el manillar"},
+        {"name": "Extensión lumbar (superman)", "sets": 3, "reps": 12, "note": "Pausa de 2 s arriba. Resistencia de la espalda baja en la bici"},
+        {"name": "Plancha lateral", "sets": 3, "time": 30, "rest": 30, "note": "Segundos por lado"},
+        {"name": "Pallof press en polea", "sets": 3, "reps": 12, "weight": 8, "note": "Reps por lado. Evita que el tronco rote"}
+      ]
+    },
+    {
+      "id": "eva-completo", "name": "Completo", "type": "fuerza", "zona": "completo", "minutes": 90,
+      "exercises": [
+        {"name": "Movilidad de cadera y activación de glúteo", "sets": 2, "time": 60, "rest": 15, "note": "Círculos de cadera, puente isométrico y almeja con banda"},
+        {"name": "Sentadilla con barra", "sets": 4, "reps": 8, "weight": 30, "note": "Profundidad cómoda, rodillas siguiendo la línea de los pies"},
+        {"name": "Peso muerto rumano con barra", "sets": 3, "reps": 10, "weight": 30, "note": "Cadera atrás, espalda neutra, barra pegada a las piernas"},
+        {"name": "Prensa de piernas", "sets": 3, "reps": 12, "weight": 60, "note": "Recorrido controlado, sin bloquear las rodillas"},
+        {"name": "Hip thrust con barra", "sets": 3, "reps": 10, "weight": 40, "note": "Pausa de 1 s arriba, mentón hacia el pecho"},
+        {"name": "Curl femoral en máquina", "sets": 3, "reps": 12, "weight": 25},
+        {"name": "Elevación de gemelos de pie", "sets": 3, "reps": 15, "weight": 30, "note": "Pausa arriba y bajada lenta"},
+        {"name": "Jalón al pecho", "sets": 3, "reps": 10, "weight": 30, "note": "Lleva la barra al pecho, escápulas abajo y atrás"},
+        {"name": "Press de pecho con mancuernas", "sets": 3, "reps": 10, "weight": 10, "note": "Peso: kg por mancuerna"},
+        {"name": "Remo sentada en polea baja", "sets": 3, "reps": 12, "weight": 30, "note": "Pecho abierto, junta las escápulas sin encogerte"},
+        {"name": "Press militar con mancuernas", "sets": 3, "reps": 10, "weight": 6, "note": "Peso: kg por mancuerna"},
+        {"name": "Face pull en polea", "sets": 3, "reps": 15, "weight": 12, "note": "Tira hacia la cara con los codos altos"},
+        {"name": "Plancha frontal", "sets": 3, "time": 45, "rest": 30, "note": "Core firme: base de la postura sobre la bici"},
+        {"name": "Extensión lumbar (superman)", "sets": 3, "reps": 12, "note": "Pausa de 2 s arriba. Resistencia de la espalda baja en la bici"}
+      ]
+    }
+  ]
+}

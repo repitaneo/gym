@@ -1,0 +1,15 @@
+{
+  "routines": [
+    {
+      "id": "marcos-hiit-pierna", "name": "HIIT pierna (45/15)", "type": "intervalos", "zona": "pierna", "work": 45, "rest": 15, "minutes": 30,
+      "exercises": [
+        {"name": "Movilidad de cadera y tobillo", "sets": 2, "note": "Círculos de cadera, rodilla a la pared y sentadilla profunda con pausa"},
+        {"name": "Sentadilla búlgara (HIIT)", "sets": 4, "weight": 8, "note": "Alterna pierna en cada serie: impares derecha, pares izquierda. Peso: kg por mancuerna. Rodilla estable, bajada controlada y subida rápida"},
+        {"name": "Peso muerto rumano a una pierna (HIIT)", "sets": 4, "weight": 8, "note": "Alterna pierna en cada serie: impares derecha, pares izquierda. Una mancuerna en la mano contraria a la pierna de apoyo. Cadera atrás, espalda neutra"},
+        {"name": "Zancada lateral con mancuerna (HIIT)", "sets": 4, "weight": 8, "note": "Alterna lado en cada serie: impares derecha, pares izquierda. Mancuerna al pecho, cadera atrás y empuja con el talón"},
+        {"name": "Elevación de gemelos a una pierna (HIIT)", "sets": 4, "weight": 8, "note": "Alterna pierna en cada serie: impares derecha, pares izquierda. Sobre un escalón, recorrido completo. Mancuerna en la mano del lado que trabaja"},
+        {"name": "Hip thrust a una pierna (HIIT)", "sets": 4, "weight": 10, "note": "Alterna pierna en cada serie: impares derecha, pares izquierda. Mancuerna sobre la cadera. Sube explosivo, pausa breve arriba y baja controlado"}
+      ]
+    }
+  ]
+}
