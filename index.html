@@ -62,12 +62,24 @@ select{width:100%;font:inherit;font-weight:700;padding:12px;border-radius:12px;b
 .wk{margin-bottom:10px}.wk div{display:flex;justify-content:space-between;font-size:14px}
 .bar{height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
 h3{font-size:18px;margin:18px 0 8px}
+#timer{gap:8px}#timer>div{flex:1;display:flex;flex-direction:column;line-height:1.1}
+#tl{font:700 12px system-ui;letter-spacing:.08em}#tt{flex:none}#timer button{padding:10px}
+#timer[data-phase=rest]{background:var(--ok)}
+.btn.s{flex:none;padding:8px 14px;font-size:14px}
+textarea{width:100%;font:14px/1.4 ui-monospace,Menlo,monospace;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.ed{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.ed label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.ed input{font:700 20px system-ui;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);width:100%;min-width:0}
+.ed .nav,.ed p{grid-column:1/-1;margin:0}
+.chk.go{color:var(--acc);border-color:var(--acc);font-size:18px}
+.set.run{border:2px solid var(--acc)}
+.top .tgt{flex:1}
 </style>
 </head>
 <body>
 <main id="app"></main>
-<div id="timer" hidden><span id="tt">0:00</span><button data-act="t15">+15 s</button><button data-act="tskip">Saltar</button></div>
-<input type="file" id="imp" accept="application/json" hidden>
+<div id="timer" hidden><div><small id="tl">ACTIVIDAD</small><span id="tt">0:00</span></div><button data-act="t15">+15 s</button><button data-act="tskip">Saltar</button><button data-act="tstop">Parar</button></div>
+<input type="file" id="imp" accept=".json,application/json" hidden>
 <script>
 const $ = s => document.querySelector(s);
 const LS = {
@@ -80,210 +92,157 @@ const first = v => typeof v === 'string' ? num(v.split('-')[0]) : v;
 const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const dstr = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 const sfmt = s => s.time != null ? s.time + ' s' : (s.weight != null ? s.weight + '×' : '') + s.reps;
+const vol = w => w.exercises.reduce((a, e) => a + e.sets.filter(s => s.done).reduce((b, s) => b + (s.weight || 0) * (s.reps || 0), 0), 0);
+const weekStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
+const weeksAgo = t => Math.round((weekStart(Date.now()) - weekStart(t)) / 6048e5);
+const weekLabel = t => { const n = weeksAgo(t); return n <= 0 ? 'esta semana' : 'hace ' + n + (n === 1 ? ' semana' : ' semanas'); };
 
-let cfg = { percent: 20, sessions: 4 }, users = [], loadErr = '';
-let hist = LS.get('gym.hist', []);   // entrenamientos terminados (completos o no), de todos los usuarios
-let cur = LS.get('gym.cur', null);   // entrenamiento en curso
-let prog = LS.get('gym.prog', {});   // pesos subidos por la progresión: usuario|rutina|ejercicio
-let over = LS.get('gym.over', {});   // repeticiones/tiempos cambiados desde la app
-let uid = null, view = 'users', exIdx = 0, msg = [];
-const user = () => users.find(u => u.id === uid);
-const key = (rid, name) => uid + '|' + rid + '|' + name;
-const saveCur = () => LS.set('gym.cur', cur);
+let plan = LS.get('gym.plan', null);            // rutinas cargadas en este móvil
+if (!plan || !Array.isArray(plan.routines)) plan = { routines: [] };
+let hist = LS.get('gym.hist', []);               // entrenamientos terminados (completos o no)
+let cur = LS.get('gym.cur', null);               // entrenamiento en curso
+if (cur && !Array.isArray(cur.exercises)) cur = null;
+let view = 'home', exIdx = 0, editing = false, statEx = '';
+const saveCur = () => LS.set('gym.cur', cur), savePlan = () => LS.set('gym.plan', plan), saveHist = () => LS.set('gym.hist', hist);
 
-/* ---------- datos ---------- */
-function effW(rid, e) {             // peso vigente: el del JSON, salvo que la progresión lo haya subido
-  if (e.weight == null) return undefined;
-  const k = key(rid, e.name), p = prog[k];
-  if (p && p.base === e.weight) return p.weight;
-  if (p) { delete prog[k]; LS.set('gym.prog', prog); }   // si cambias el JSON, manda el JSON
-  return e.weight;
+const TEMPLATE = { routines: [{ id: 'dia-1', name: 'Día 1: Pierna', minutes: 45, exercises: [
+  { name: 'Sentadilla', sets: 4, reps: '6-8', weight: 40, note: 'Espalda recta' },
+  { name: 'Zancadas', sets: 3, reps: 10, weight: 12 },
+  { name: 'Plancha', sets: 3, time: 45, rest: 30 }] }] };
+
+/* ---------- carga de planes (JSON) ---------- */
+function normalize(d) {   // acepta {routines:[...]} y, por compatibilidad, el formato antiguo con usuarios
+  const rs = Array.isArray(d.routines) ? d.routines
+    : Array.isArray(d.users) ? d.users.flatMap(u => (u.routines || []).map(r => ({ ...r, name: u.name + ' · ' + r.name }))) : null;
+  if (!rs) return null;
+  return rs.map((r, i) => {
+    if (!r || !r.name || !Array.isArray(r.exercises) || !r.exercises.length) throw new Error('La rutina ' + (i + 1) + ' necesita "name" y una lista "exercises".');
+    const slug = String(r.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return {
+      id: String(r.id || slug), name: String(r.name), ...(r.minutes ? { minutes: r.minutes } : {}),
+      exercises: r.exercises.map((e, j) => {
+        const where = 'Rutina "' + r.name + '", ejercicio ' + (j + 1);
+        if (!e || !e.name) throw new Error(where + ': falta "name".');
+        const sets = Math.max(1, parseInt(e.sets) || 1), note = e.note ? { note: String(e.note) } : {};
+        if (e.time != null) {   // por tiempo: actividad (time) y descanso (rest), en segundos
+          const t = num(e.time);
+          if (!(t > 0)) throw new Error(where + ': "time" debe ser un número de segundos.');
+          return { name: String(e.name), sets, time: t, rest: Math.max(0, num(e.rest) || 0), ...note };
+        }
+        if (e.reps == null || !/^\d+(-\d+)?$/.test(String(e.reps).trim())) throw new Error(where + ': falta "reps" (por ejemplo 10 u "8-12") o "time".');
+        const w = num(e.weight);
+        return { name: String(e.name), sets, reps: typeof e.reps === 'number' ? e.reps : String(e.reps).trim(), ...(w != null ? { weight: w } : {}), ...note };
+      })
+    };
+  });
 }
-function effV(rid, e, field) {      // repeticiones/tiempo: lo cambiado en la app, mientras el JSON no cambie
-  const o = over[key(rid, e.name)];
-  return o && o.field === field && o.base === e[field] ? o.v : e[field];
+function loadData(d) {
+  if (Array.isArray(d)) d = { hist: d };
+  const out = [], rs = normalize(d);
+  if (rs) {
+    rs.forEach(r => { const i = plan.routines.findIndex(x => x.id === r.id); if (i >= 0) plan.routines[i] = r; else plan.routines.push(r); });
+    savePlan(); out.push(rs.length + (rs.length === 1 ? ' rutina cargada' : ' rutinas cargadas'));
+  }
+  if (Array.isArray(d.hist)) {
+    const id = w => w.routineId + '|' + w.start, have = new Set(hist.map(id)), add = d.hist.filter(w => !have.has(id(w)));
+    hist = hist.concat(add).sort((a, b) => a.start - b.start); saveHist(); out.push(add.length + ' entrenamientos añadidos al historial');
+  }
+  if (!out.length) throw new Error('No encuentro rutinas ("routines") ni historial ("hist") en ese JSON.');
+  return out.join(' · ');
 }
+function flash(ok, text) { const f = $('#flash'); if (f) f.innerHTML = `<div class="${ok ? 'msg' : 'err'}">${esc(text)}</div>`; }
+function importText(txt) {
+  view = 'plan';
+  try { const m = loadData(JSON.parse(txt)); draw(true); flash(true, m); }
+  catch (err) { if (!$('#flash')) draw(true); flash(false, 'Error: ' + (err.name === 'SyntaxError' ? 'el texto no es un JSON válido.' : err.message)); }
+}
+async function exportCopy() {
+  const txt = JSON.stringify({ routines: plan.routines, hist }, null, 1), f = new File([txt], 'copia-gimnasio.json', { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(() => {}); return; }
+  const l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = f.name; l.click();
+}
+
+/* ---------- entrenamiento ---------- */
 function lastTime(name) {
   for (let i = hist.length - 1; i >= 0; i--) {
-    const h = hist[i]; if (h.uid !== cur.uid) continue;
-    const e = h.exercises.find(x => x.name === name), ss = e ? e.sets.filter(s => s.done) : [];
-    if (ss.length) return dstr(h.start) + ': ' + ss.map(sfmt).join(' · ');
+    const e = hist[i].exercises.find(x => x.name === name), ss = e ? e.sets.filter(s => s.done) : [];
+    if (ss.length) return dstr(hist[i].start) + ': ' + ss.map(sfmt).join(' · ');
   }
   return '';
 }
-const weekStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
-function weekLabel(t) {
-  const n = Math.round((weekStart(Date.now()) - weekStart(t)) / 6048e5);
-  return n <= 0 ? 'esta semana' : 'hace ' + n + (n === 1 ? ' semana' : ' semanas');
-}
 function stats(rid) {
-  const hs = hist.filter(h => h.uid === uid && h.routineId === rid);
+  const hs = hist.filter(h => h.routineId === rid);
   return { count: hs.filter(h => h.complete).length, last: hs.slice(-4).reverse() };
 }
-const vol = w => w.exercises.reduce((a, e) => a + e.sets.filter(s => s.done).reduce((b, s) => b + (s.weight || 0) * (s.reps || 0), 0), 0);
-const tgt = e => e.sets.length + ' × ' + (e.mode === 'time' ? e.time + ' s' : e.reps) + (e.hasW ? ' · ' + e.pw + ' kg' : '');
-
 function startWorkout(r) {
+  stopT(); editing = false;
   cur = {
-    uid, routineId: r.id, name: r.name, start: Date.now(),
+    routineId: r.id, name: r.name, start: Date.now(),
     exercises: r.exercises.map(e => {
-      const time = e.time != null, w = effW(r.id, e);
-      const reps = time ? undefined : effV(r.id, e, 'reps'), t = time ? effV(r.id, e, 'time') : undefined;
+      const t = e.time != null;
       return {
-        name: e.name, rest: e.rest || 0, note: e.note || '', mode: time ? 'time' : 'reps',
-        hasW: !time && e.weight != null, reps, time: t, pw: w,
-        sets: Array.from({ length: e.sets || 1 }, () => ({ reps: time ? undefined : first(reps), weight: w, time: t, done: false }))
+        name: e.name, note: e.note || '', mode: t ? 'time' : 'reps', hasW: !t && e.weight != null,
+        reps: t ? undefined : e.reps, time: t ? e.time : undefined, rest: t ? e.rest || 0 : 0, pw: t ? undefined : e.weight,
+        sets: Array.from({ length: e.sets }, () => ({ reps: t ? undefined : first(e.reps), weight: t ? undefined : e.weight, time: t ? e.time : undefined, done: false }))
       };
     })
   };
   exIdx = 0; saveCur(); view = 'workout'; keepAwake(); draw();
 }
-function adjust() {
-  const e = cur.exercises[exIdx], t = e.mode === 'time';
-  const v = prompt(t ? 'Segundos por serie' : 'Repeticiones por serie (por ejemplo 10 u 8-12)', t ? e.time : e.reps);
-  if (v == null) return;
-  const s = v.trim();
-  if (!(t ? /^\d+$/.test(s) : /^\d+(-\d+)?$/.test(s))) { alert('Valor no válido.'); return; }
-  const r = user() && user().routines.find(x => x.id === cur.routineId), d = r && r.exercises.find(x => x.name === e.name);
-  const f = t ? 'time' : 'reps';
-  if (d) over[key(cur.routineId, e.name)] = { field: f, v: t ? +s : s, base: d[f] };
-  LS.set('gym.over', over);
-  if (t) e.time = +s; else e.reps = s;
-  e.sets.forEach(x => { if (!x.done) { if (t) x.time = +s; else x.reps = first(s); } });
-  saveCur(); draw();
-}
-function progress(w) {   // sube el peso si los últimos N entrenamientos de la rutina completaron ese ejercicio con el mismo peso
-  const r = user() && user().routines.find(x => x.id === w.routineId), out = [];
-  if (!r) return out;
-  w.exercises.forEach(e => {
-    const d = r.exercises.find(x => x.name === e.name);
-    if (!d || d.weight == null || d.progress === false || e.pw == null) return;
-    let n = 0;
-    for (let i = hist.length - 1; i >= 0 && n < cfg.sessions; i--) {
-      const h = hist[i]; if (h.uid !== w.uid || h.routineId !== w.routineId) continue;
-      const x = h.exercises.find(y => y.name === e.name);
-      if (!x || x.pw !== e.pw || !x.sets.every(s => s.done)) break;
-      n++;
-    }
-    if (n >= cfg.sessions) {
-      const pct = d.percent ?? cfg.percent;
-      let nw = Math.round(e.pw * (1 + pct / 100)); if (nw <= e.pw) nw = e.pw + 1;
-      prog[key(w.routineId, e.name)] = { weight: nw, base: d.weight };
-      out.push(e.name + ': ' + e.pw + ' → ' + nw + ' kg');
-    }
-  });
-  LS.set('gym.prog', prog);
-  return out;
+function saveEdit() {
+  const e = cur.exercises[exIdx], t = e.mode === 'time', v = id => $('#' + id).value.trim(), n = parseInt(v('ed-sets'));
+  if (!(n >= 1 && n <= 20)) return alert('Las series deben estar entre 1 y 20.');
+  let a, r, reps, w;
+  if (t) {
+    a = num(v('ed-time')); r = num(v('ed-rest'));
+    if (!(a > 0) || r == null || r < 0) return alert('Pon una actividad mayor que 0 y un descanso de 0 o más.');
+  } else {
+    reps = v('ed-reps'); w = v('ed-w') === '' ? undefined : num(v('ed-w'));
+    if (!/^\d+(-\d+)?$/.test(reps)) return alert('Repeticiones no válidas (por ejemplo 10 u 8-12).');
+  }
+  while (e.sets.length < n) e.sets.push({ done: false });
+  e.sets.length = n;
+  if (t) { e.time = a; e.rest = r; } else { e.reps = reps; e.pw = w; e.hasW = w !== undefined; }
+  e.sets.forEach(s => { if (!s.done) { if (t) s.time = a; else { s.reps = first(reps); s.weight = w; } } });
+  const rt = plan.routines.find(x => x.id === cur.routineId), d = rt && rt.exercises.find(x => x.name === e.name);
+  if (d) {   // queda guardado en la rutina para las próximas veces
+    d.sets = n;
+    if (t) { d.time = a; d.rest = r; } else { d.reps = reps; if (w === undefined) delete d.weight; else d.weight = w; }
+    savePlan();
+  }
+  editing = false; saveCur(); draw(true);
 }
 function finish() {
   if (cur.exercises.some(e => e.sets.some(s => !s.done)) && !confirm('Hay series sin marcar. ¿Terminar igualmente?')) return;
-  const w = { ...cur, end: Date.now(), complete: cur.exercises.every(e => e.sets.every(s => s.done)) };
-  hist.push(w); LS.set('gym.hist', hist);
-  msg = progress(w);
-  cur = null; saveCur(); stopT(); view = 'hist'; draw();
+  hist.push({ ...cur, end: Date.now(), complete: cur.exercises.every(e => e.sets.every(s => s.done)) }); saveHist();
+  cur = null; saveCur(); stopT(); editing = false; view = 'hist'; draw();
 }
 
-/* ---------- vistas ---------- */
-function usersView() {
-  return '<h1>Gimnasio</h1>' + (loadErr ? `<div class="err">${loadErr}</div>` : '') +
-    (cur ? `<button class="card cont" data-act="resume"><b>Continuar entrenamiento</b><span>${esc(cur.name)}</span></button>` : '') +
-    users.map(u => `<button class="card" data-act="user" data-id="${esc(u.id)}"><b>${esc(u.name)}</b><span>${u.routines.length} rutinas</span></button>`).join('');
+/* ---------- temporizador (solo ejercicios por tiempo: actividad + descanso) ---------- */
+let T = null, tInt = null, actx = null;
+function startSet(i) {
+  const s = cur.exercises[exIdx].sets[i]; if (!(s.time > 0)) return;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+  T = { phase: 'work', end: Date.now() + s.time * 1000, ei: exIdx, si: i }; showT(); draw(true);
 }
-function home() {
-  const cards = user().routines.map(r => {
-    const st = stats(r.id);
-    const dates = st.last.length
-      ? st.last.map(h => `<span class="dt ${h.complete ? 'ok' : 'ko'}">${h.complete ? '✓' : '✗'} ${dstr(h.start)} · ${weekLabel(h.start)}</span>`).join('')
-      : '<span class="dt mut">Sin entrenamientos todavía</span>';
-    return `<button class="card" data-act="start" data-id="${esc(r.id)}"><b>${esc(r.name)}</b>
-      <span>${r.exercises.length} ejercicios${r.minutes ? ' · ~' + r.minutes + ' min' : ''} · completada ${st.count} ${st.count === 1 ? 'vez' : 'veces'}</span>${dates}</button>`;
-  }).join('');
-  return `<div class="top"><button class="link" data-act="users">‹ Usuarios</button></div><h1>${esc(user().name)}</h1>${cards}
-    <div class="nav"><button class="link" data-act="hist">Historial</button><button class="link" data-act="stats">Progreso</button></div>`;
+function showT() {
+  $('#timer').dataset.phase = T.phase; $('#tl').textContent = T.phase === 'work' ? 'ACTIVIDAD' : 'DESCANSO'; $('#timer').hidden = false;
+  clearInterval(tInt); tick(); tInt = setInterval(tick, 250);
 }
-function workout() {
-  const e = cur.exercises[exIdx], t = e.mode === 'time', lt = lastTime(e.name), n = cur.exercises.length;
-  const dots = cur.exercises.map((x, i) => `<i class="${i === exIdx ? 'on' : x.sets.every(s => s.done) ? 'ok' : ''}"></i>`).join('');
-  const rows = e.sets.map((s, i) => `<div class="set ${s.done ? 'done' : ''}"><span class="n">${i + 1}</span>` +
-    (e.hasW ? `<label><input inputmode="decimal" data-f="weight" data-i="${i}" value="${s.weight ?? ''}"><small>kg</small></label>` : '') +
-    (t ? `<label><input inputmode="numeric" data-f="time" data-i="${i}" value="${s.time ?? ''}"><small>s</small></label>`
-       : `<label><input inputmode="numeric" data-f="reps" data-i="${i}" value="${s.reps ?? ''}"><small>reps</small></label>`) +
-    `<button class="chk" data-act="chk" data-i="${i}" aria-label="Marcar serie">${s.done ? '✓' : ''}</button></div>`).join('');
-  return `<div class="top"><span class="mut">${esc(cur.name)} · ${exIdx + 1}/${n}</span><button class="link" data-act="cancel" style="color:var(--bad)">Descartar</button></div>
-    <div class="dots">${dots}</div><h2>${esc(e.name)}</h2>
-    <div class="top"><div class="tgt">${esc(tgt(e))}</div><button class="link" data-act="adj">Cambiar ${t ? 'tiempo' : 'reps'}</button></div>
-    ${e.note ? `<p class="note">${esc(e.note)}</p>` : ''}${lt ? `<p class="mut">Última vez, ${esc(lt)}</p>` : ''}
-    ${rows}
-    <div class="nav"><button class="btn" data-act="prev" ${exIdx === 0 ? 'disabled' : ''}>Anterior</button>
-    ${exIdx < n - 1 ? '<button class="btn p" data-act="next">Siguiente</button>' : '<button class="btn p" data-act="finish">Terminar</button>'}</div>`;
+function tick() {
+  if (!T) return;
+  const l = Math.ceil((T.end - Date.now()) / 1000);
+  if (l > 0) { $('#tt').textContent = fmt(l); return; }
+  beep();
+  if (T.phase === 'work' && cur) {
+    const e = cur.exercises[T.ei], s = e && e.sets[T.si];
+    if (s) { s.done = true; saveCur(); }
+    if (e && e.rest > 0 && T.si < e.sets.length - 1) { T = { phase: 'rest', end: Date.now() + e.rest * 1000, ei: T.ei, si: T.si }; showT(); }
+    else stopT();
+    if (view === 'workout') draw(true);
+  } else { stopT(); if (view === 'workout') draw(true); }
 }
-function histView() {
-  const mine = hist.filter(h => h.uid === uid);
-  const items = [...mine].reverse().map(w => {
-    const mins = w.end ? Math.round((w.end - w.start) / 60000) : 0;
-    const lines = w.exercises.map(e => {
-      const ok = e.sets.filter(s => s.done);
-      return `<b>${esc(e.name)}</b>: ` + (ok.map(sfmt).join(', ') || '—') + (ok.length < e.sets.length ? ` <span class="ko">(${ok.length}/${e.sets.length})</span>` : '');
-    }).join('<br>');
-    return `<div class="hw"><div class="top"><b>${esc(w.name)}<span class="st ${w.complete ? 'ok' : 'ko'}">${w.complete ? '✓ completa' : '✗ incompleta'}</span></b><span class="mut">${dstr(w.start)}</span></div>
-      <p class="mut">${mins} min · ${Math.round(vol(w))} kg de volumen</p><p>${lines}</p>
-      <button class="link" style="color:var(--bad);padding-bottom:0" data-act="del" data-t="${w.start}">Borrar</button></div>`;
-  }).join('') || '<p class="mut">Aún no hay entrenamientos. Termina uno y aparecerá aquí.</p>';
-  const banner = msg.length ? `<div class="msg"><b>Sube el peso</b><br>${msg.map(esc).join('<br>')}</div>` : '';
-  return `<div class="top"><button class="link" data-act="home">‹ ${esc(user().name)}</button></div><h1>Historial</h1>${banner}${items}
-    <div class="nav"><button class="btn" data-act="export">Exportar copia</button><button class="btn" data-act="import">Importar</button></div>`;
-}
-let statEx = '';
-function statsView() {
-  const mine = hist.filter(h => h.uid === uid);
-  const names = [...new Set(mine.flatMap(h => h.exercises.filter(e => e.pw != null && e.sets.some(s => s.done && s.weight != null)).map(e => e.name)))];
-  if (!names.includes(statEx)) statEx = names[0] || '';
-  const pts = mine.map(h => {
-    const e = h.exercises.find(x => x.name === statEx), ok = e ? e.sets.filter(s => s.done && s.weight != null) : [];
-    return ok.length ? { t: h.start, w: Math.max(...ok.map(s => s.weight)) } : null;
-  }).filter(Boolean);
-  let chart = '<p class="mut">Aún no hay pesos registrados. Termina algún entrenamiento y verás aquí la evolución.</p>';
-  if (pts.length) {
-    const W = 320, H = 170, L = 38, R = 14, T = 14, B = 28;
-    const ws = pts.map(p => p.w), lo = Math.min(...ws), hi = Math.max(...ws), rng = hi - lo || 1;
-    const X = i => pts.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (pts.length - 1);
-    const Y = w => hi === lo ? (T + H - B) / 2 : H - B - (w - lo) / rng * (H - T - B);
-    const line = pts.map((p, i) => X(i).toFixed(1) + ',' + Y(p.w).toFixed(1)).join(' ');
-    chart = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del peso">
-      <polyline points="${line}" fill="none" style="stroke:var(--acc)" stroke-width="3" stroke-linejoin="round"/>
-      ${pts.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.w).toFixed(1)}" r="4" style="fill:var(--acc)"/>`).join('')}
-      <g style="fill:var(--mut)" font-size="11"><text x="4" y="${T + 4}">${hi} kg</text><text x="4" y="${H - B}">${lo} kg</text>
-      <text x="${L}" y="${H - 8}">${dstr(pts[0].t)}</text><text x="${W - R}" y="${H - 8}" text-anchor="end">${dstr(pts[pts.length - 1].t)}</text></g></svg>
-      <p class="mut" style="margin:4px 0 0">Peso máximo en cada entrenamiento · ${pts.length} ${pts.length === 1 ? 'sesión' : 'sesiones'}</p></div>`;
-  }
-  const wk = {};
-  mine.forEach(h => {
-    const n = Math.round((weekStart(Date.now()) - weekStart(h.start)) / 6048e5); if (n > 7) return;
-    const o = wk[n] = wk[n] || { s: 0, c: 0, v: 0 }; o.s++; if (h.complete) o.c++; o.v += vol(h);
-  });
-  const maxV = Math.max(1, ...Object.values(wk).map(o => o.v));
-  const weeks = Array.from({ length: 8 }, (_, n) => {
-    const o = wk[n] || { s: 0, c: 0, v: 0 };
-    return `<div class="wk"><div><b>${n === 0 ? 'Esta semana' : n === 1 ? 'Hace 1 semana' : 'Hace ' + n + ' semanas'}</b>
-      <span class="${o.s ? '' : 'mut'}">${o.s} entren. · ${o.c} completos · ${Math.round(o.v)} kg</span></div><div class="bar"><i style="width:${o.v / maxV * 100}%"></i></div></div>`;
-  }).join('');
-  return `<div class="top"><button class="link" data-act="home">‹ ${esc(user().name)}</button></div><h1>Progreso</h1>
-    ${names.length ? `<select id="exsel" aria-label="Ejercicio">${names.map(n => `<option ${n === statEx ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}
-    ${chart}<h3>Últimas 8 semanas</h3>${weeks}`;
-}
-function draw() {
-  $('#app').innerHTML = view === 'workout' && cur ? workout()
-    : view === 'hist' && user() ? histView()
-    : view === 'stats' && user() ? statsView()
-    : view === 'home' && user() ? home() : usersView();
-  window.scrollTo(0, 0);
-}
-
-/* ---------- temporizador de descanso ---------- */
-let tEnd = 0, tInt = null, actx = null;
-function rest(sec) { tEnd = Date.now() + sec * 1000; $('#timer').hidden = false; tick(); clearInterval(tInt); tInt = setInterval(tick, 250); }
-function tick() { const l = Math.ceil((tEnd - Date.now()) / 1000); if (l <= 0) { stopT(); beep(); } else $('#tt').textContent = fmt(l); }
-function stopT() { clearInterval(tInt); $('#timer').hidden = true; }
+function stopT() { clearInterval(tInt); T = null; $('#timer').hidden = true; }
 function beep() {
   navigator.vibrate && navigator.vibrate([200, 100, 200]);
   try {
@@ -295,64 +254,156 @@ function beep() {
 async function keepAwake() { try { await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cur) keepAwake(); });
 
+/* ---------- vistas ---------- */
+function home() {
+  const cards = plan.routines.map(r => {
+    const st = stats(r.id);
+    const dates = st.last.length
+      ? st.last.map(h => `<span class="dt ${h.complete ? 'ok' : 'ko'}">${h.complete ? '✓' : '✗'} ${dstr(h.start)} · ${weekLabel(h.start)}</span>`).join('')
+      : '<span class="dt mut">Sin entrenamientos todavía</span>';
+    return `<button class="card" data-act="start" data-id="${esc(r.id)}"><b>${esc(r.name)}</b>
+      <span>${r.exercises.length} ejercicios${r.minutes ? ' · ~' + r.minutes + ' min' : ''} · completada ${st.count} ${st.count === 1 ? 'vez' : 'veces'}</span>${dates}</button>`;
+  }).join('') || '<div class="hw"><b>Aún no hay rutinas</b><p class="mut">Carga tu plan en JSON desde "Plan". Allí tienes también una plantilla con el formato.</p></div>';
+  return '<h1>Gimnasio</h1>' +
+    (cur ? `<button class="card cont" data-act="resume"><b>Continuar entrenamiento</b><span>${esc(cur.name)}</span></button>` : '') + cards +
+    '<div class="nav"><button class="btn" data-act="hist">Historial</button><button class="btn" data-act="stats">Progreso</button><button class="btn" data-act="plan">Plan</button></div>';
+}
+function editorHtml(e) {
+  const t = e.mode === 'time';
+  return `<div class="ed"><label>Series<input id="ed-sets" inputmode="numeric" value="${e.sets.length}"></label>` +
+    (t ? `<label>Actividad (s)<input id="ed-time" inputmode="numeric" value="${e.time}"></label><label>Descanso (s)<input id="ed-rest" inputmode="numeric" value="${e.rest}"></label>`
+       : `<label>Repeticiones<input id="ed-reps" value="${esc(e.reps)}"></label><label>Peso (kg)<input id="ed-w" inputmode="decimal" value="${e.pw ?? ''}"></label>`) +
+    `<div class="nav"><button class="btn" data-act="edcancel">Cancelar</button><button class="btn p" data-act="edsave">Guardar</button></div>
+    <p class="mut">Se guarda en la rutina para las próximas veces.</p></div>`;
+}
+function workout() {
+  const e = cur.exercises[exIdx], t = e.mode === 'time', lt = lastTime(e.name), n = cur.exercises.length;
+  const dots = cur.exercises.map((x, i) => `<i class="${i === exIdx ? 'on' : x.sets.every(s => s.done) ? 'ok' : ''}"></i>`).join('');
+  const rows = e.sets.map((s, i) => `<div class="set ${s.done ? 'done' : ''} ${T && T.ei === exIdx && T.si === i ? 'run' : ''}"><span class="n">${i + 1}</span>` +
+    (e.hasW ? `<label><input inputmode="decimal" data-f="weight" data-i="${i}" value="${s.weight ?? ''}"><small>kg</small></label>` : '') +
+    (t ? `<label><input inputmode="numeric" data-f="time" data-i="${i}" value="${s.time ?? ''}"><small>s</small></label><button class="chk go" data-act="go" data-i="${i}" aria-label="Iniciar serie">\u25B6\uFE0E</button>`
+       : `<label><input inputmode="numeric" data-f="reps" data-i="${i}" value="${s.reps ?? ''}"><small>reps</small></label>`) +
+    `<button class="chk" data-act="chk" data-i="${i}" aria-label="Marcar serie">${s.done ? '✓' : ''}</button></div>`).join('');
+  const target = e.sets.length + ' × ' + (t ? e.time + ' s' + (e.rest ? ' · descanso ' + e.rest + ' s' : '') : e.reps) + (e.hasW ? ' · ' + e.pw + ' kg' : '');
+  return `<div class="top"><span class="mut">${esc(cur.name)} · ${exIdx + 1}/${n}</span></div>
+    <div class="dots">${dots}</div><h2>${esc(e.name)}</h2>
+    <div class="top"><div class="tgt">${esc(target)}</div><button class="btn s" data-act="edit">Ajustar</button></div>
+    ${editing ? editorHtml(e) : ''}
+    ${e.note ? `<p class="note">${esc(e.note)}</p>` : ''}${lt ? `<p class="mut">Última vez, ${esc(lt)}</p>` : ''}
+    ${rows}
+    <div class="nav"><button class="btn" data-act="prev" ${exIdx === 0 ? 'disabled' : ''}>Anterior</button>
+    ${exIdx < n - 1 ? '<button class="btn p" data-act="next">Siguiente</button>' : '<button class="btn p" data-act="finish">Terminar</button>'}</div>
+    <div class="nav" style="margin-top:28px"><button class="btn d" data-act="reset">Reiniciar entrenamiento</button><button class="btn d" data-act="cancel">Salir sin guardar</button></div>`;
+}
+function histView() {
+  const items = [...hist].reverse().map(w => {
+    const mins = w.end ? Math.round((w.end - w.start) / 60000) : 0;
+    const lines = w.exercises.map(e => {
+      const ok = e.sets.filter(s => s.done);
+      return `<b>${esc(e.name)}</b>: ` + (ok.map(sfmt).join(', ') || '—') + (ok.length < e.sets.length ? ` <span class="ko">(${ok.length}/${e.sets.length})</span>` : '');
+    }).join('<br>');
+    return `<div class="hw"><div class="top"><b>${esc(w.name)}<span class="st ${w.complete ? 'ok' : 'ko'}">${w.complete ? '✓ completa' : '✗ incompleta'}</span></b><span class="mut">${dstr(w.start)}</span></div>
+      <p class="mut">${mins} min · ${Math.round(vol(w))} kg de volumen</p><p>${lines}</p>
+      <button class="link" style="color:var(--bad);padding-bottom:0" data-act="del" data-t="${w.start}">Borrar</button></div>`;
+  }).join('') || '<p class="mut">Aún no hay entrenamientos. Termina uno y aparecerá aquí.</p>';
+  return `<div class="top"><button class="link" data-act="home">‹ Inicio</button></div><h1>Historial</h1>${items}`;
+}
+function statsView() {
+  const names = [...new Set(hist.flatMap(h => h.exercises.filter(e => e.sets.some(s => s.done && s.weight != null)).map(e => e.name)))];
+  if (!names.includes(statEx)) statEx = names[0] || '';
+  const pts = hist.map(h => {
+    const e = h.exercises.find(x => x.name === statEx), ok = e ? e.sets.filter(s => s.done && s.weight != null) : [];
+    return ok.length ? { t: h.start, w: Math.max(...ok.map(s => s.weight)) } : null;
+  }).filter(Boolean);
+  let chart = '<p class="mut">Aún no hay pesos registrados. Termina algún entrenamiento y verás aquí la evolución.</p>';
+  if (pts.length) {
+    const W = 320, H = 170, L = 38, R = 14, T0 = 14, B = 28;
+    const ws = pts.map(p => p.w), lo = Math.min(...ws), hi = Math.max(...ws), rng = hi - lo || 1;
+    const X = i => pts.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (pts.length - 1);
+    const Y = w => hi === lo ? (T0 + H - B) / 2 : H - B - (w - lo) / rng * (H - T0 - B);
+    chart = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del peso">
+      <polyline points="${pts.map((p, i) => X(i).toFixed(1) + ',' + Y(p.w).toFixed(1)).join(' ')}" fill="none" style="stroke:var(--acc)" stroke-width="3" stroke-linejoin="round"/>
+      ${pts.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.w).toFixed(1)}" r="4" style="fill:var(--acc)"/>`).join('')}
+      <g style="fill:var(--mut)" font-size="11"><text x="4" y="${T0 + 4}">${hi} kg</text><text x="4" y="${H - B}">${lo} kg</text>
+      <text x="${L}" y="${H - 8}">${dstr(pts[0].t)}</text><text x="${W - R}" y="${H - 8}" text-anchor="end">${dstr(pts[pts.length - 1].t)}</text></g></svg>
+      <p class="mut" style="margin:4px 0 0">Peso máximo en cada entrenamiento · ${pts.length} ${pts.length === 1 ? 'sesión' : 'sesiones'}</p></div>`;
+  }
+  const wk = {};
+  hist.forEach(h => { const n = weeksAgo(h.start); if (n > 7) return; const o = wk[n] = wk[n] || { s: 0, c: 0, v: 0 }; o.s++; if (h.complete) o.c++; o.v += vol(h); });
+  const maxV = Math.max(1, ...Object.values(wk).map(o => o.v));
+  const weeks = Array.from({ length: 8 }, (_, n) => {
+    const o = wk[n] || { s: 0, c: 0, v: 0 };
+    return `<div class="wk"><div><b>${n === 0 ? 'Esta semana' : n === 1 ? 'Hace 1 semana' : 'Hace ' + n + ' semanas'}</b>
+      <span class="${o.s ? '' : 'mut'}">${o.s} entren. · ${o.c} completos · ${Math.round(o.v)} kg</span></div><div class="bar"><i style="width:${o.v / maxV * 100}%"></i></div></div>`;
+  }).join('');
+  return `<div class="top"><button class="link" data-act="home">‹ Inicio</button></div><h1>Progreso</h1>
+    ${names.length ? `<select id="exsel" aria-label="Ejercicio">${names.map(n => `<option ${n === statEx ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}
+    ${chart}<h3>Últimas 8 semanas</h3>${weeks}`;
+}
+function planView() {
+  const list = plan.routines.map(r => `<div class="hw"><div class="top"><b>${esc(r.name)}</b><button class="btn s d" data-act="delr" data-id="${esc(r.id)}">Borrar</button></div>
+    <p class="mut">${r.exercises.length} ejercicios</p></div>`).join('') || '<p class="mut">No hay rutinas cargadas.</p>';
+  return `<div class="top"><button class="link" data-act="home">‹ Inicio</button></div><h1>Plan</h1><div id="flash"></div>
+    <h3>Cargar rutinas</h3>
+    <textarea id="paste" rows="7" placeholder="Pega aquí tu JSON"></textarea>
+    <div class="nav"><button class="btn p" data-act="paste">Cargar texto</button><button class="btn" data-act="file">Elegir archivo</button></div>
+    <div class="nav"><button class="btn" data-act="tpl">Ver plantilla del formato</button></div>
+    <p class="mut">Si una rutina tiene el mismo id que otra ya cargada, la sustituye.</p>
+    <h3>Rutinas cargadas</h3>${list}
+    <h3>Copia de seguridad</h3><p class="mut">Guarda rutinas e historial en un archivo. Para recuperarlos, cárgalo con "Elegir archivo".</p>
+    <div class="nav"><button class="btn" data-act="export">Exportar copia</button></div>`;
+}
+function draw(keep) {
+  $('#app').innerHTML = view === 'workout' && cur ? workout() : view === 'hist' ? histView() : view === 'stats' ? statsView() : view === 'plan' ? planView() : home();
+  if (!keep) window.scrollTo(0, 0);
+}
+
 /* ---------- eventos ---------- */
 document.addEventListener('input', ev => {
   const f = ev.target.dataset && ev.target.dataset.f;
   if (!f || !cur) return;
   cur.exercises[exIdx].sets[+ev.target.dataset.i][f] = num(ev.target.value); saveCur();
 });
-document.addEventListener('change', ev => { if (ev.target.id === 'exsel') { statEx = ev.target.value; draw(); } });
+document.addEventListener('change', ev => { if (ev.target.id === 'exsel') { statEx = ev.target.value; draw(true); } });
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
-  const a = b.dataset.act;
-  if (a === 'user') { uid = b.dataset.id; msg = []; view = 'home'; draw(); }
-  else if (a === 'users') { view = 'users'; draw(); }
-  else if (a === 'start') {
+  const a = b.dataset.act, go = v => { view = v; draw(); };
+  if (a === 'start') {
     if (cur && !confirm('Ya hay un entrenamiento en curso. ¿Descartarlo y empezar uno nuevo?')) return;
-    startWorkout(user().routines.find(r => r.id === b.dataset.id));
+    startWorkout(plan.routines.find(r => r.id === b.dataset.id));
   }
-  else if (a === 'resume') { uid = cur.uid; view = 'workout'; keepAwake(); draw(); }
-  else if (a === 'chk') {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    const e = cur.exercises[exIdx], s = e.sets[+b.dataset.i];
-    s.done = !s.done; saveCur(); draw();
-    if (s.done && e.rest) rest(e.rest); else if (!s.done) stopT();
-  }
-  else if (a === 'adj') adjust();
-  else if (a === 'next') { exIdx++; draw(); }
-  else if (a === 'prev') { exIdx--; draw(); }
+  else if (a === 'resume') { go('workout'); keepAwake(); }
+  else if (a === 'chk') { const s = cur.exercises[exIdx].sets[+b.dataset.i]; s.done = !s.done; saveCur(); draw(true); }
+  else if (a === 'go') startSet(+b.dataset.i);
+  else if (a === 'edit') { editing = !editing; draw(true); }
+  else if (a === 'edcancel') { editing = false; draw(true); }
+  else if (a === 'edsave') saveEdit();
+  else if (a === 'next') { exIdx++; editing = false; draw(); }
+  else if (a === 'prev') { exIdx--; editing = false; draw(); }
   else if (a === 'finish') finish();
-  else if (a === 'cancel') { if (confirm('¿Descartar este entrenamiento sin guardarlo?')) { cur = null; saveCur(); stopT(); view = 'home'; draw(); } }
-  else if (a === 'hist') { msg = []; view = 'hist'; draw(); }
-  else if (a === 'stats') { view = 'stats'; draw(); }
-  else if (a === 'home') { view = 'home'; draw(); }
-  else if (a === 'del') { if (confirm('¿Borrar este entrenamiento del historial?')) { hist = hist.filter(w => !(w.uid === uid && String(w.start) === b.dataset.t)); LS.set('gym.hist', hist); draw(); } }
-  else if (a === 't15') { tEnd += 15000; tick(); }
-  else if (a === 'tskip') stopT();
-  else if (a === 'export') {
-    const l = document.createElement('a');
-    l.href = URL.createObjectURL(new Blob([JSON.stringify({ hist, prog, over }, null, 1)], { type: 'application/json' }));
-    l.download = 'copia-gimnasio.json'; l.click();
+  else if (a === 'reset') {
+    if (!confirm('¿Reiniciar el entrenamiento? Se borran las series marcadas y empiezas desde el primer ejercicio.')) return;
+    const r = plan.routines.find(x => x.id === cur.routineId);
+    if (r) startWorkout(r);
+    else { stopT(); cur.exercises.forEach(e => e.sets.forEach(s => s.done = false)); cur.start = Date.now(); exIdx = 0; editing = false; saveCur(); draw(); }
   }
-  else if (a === 'import') $('#imp').click();
+  else if (a === 'cancel') { if (confirm('¿Salir sin guardar este entrenamiento?')) { cur = null; saveCur(); stopT(); editing = false; go('home'); } }
+  else if (a === 'hist' || a === 'stats' || a === 'plan' || a === 'home') go(a);
+  else if (a === 'del') { if (confirm('¿Borrar este entrenamiento del historial?')) { hist = hist.filter(w => String(w.start) !== b.dataset.t); saveHist(); draw(true); } }
+  else if (a === 'delr') { if (confirm('¿Borrar esta rutina? El historial se conserva.')) { plan.routines = plan.routines.filter(r => r.id !== b.dataset.id); savePlan(); draw(true); } }
+  else if (a === 'paste') { const t = $('#paste').value.trim(); t ? importText(t) : flash(false, 'Pega primero el JSON en el cuadro de texto.'); }
+  else if (a === 'file') $('#imp').click();
+  else if (a === 'tpl') $('#paste').value = JSON.stringify(TEMPLATE, null, 2);
+  else if (a === 'export') exportCopy();
+  else if (a === 't15') { if (T) { T.end += 15000; tick(); } }
+  else if (a === 'tskip') { if (T) { T.end = 0; tick(); } }
+  else if (a === 'tstop') { stopT(); if (view === 'workout') draw(true); }
 });
-$('#imp').addEventListener('change', async ev => {
-  try {
-    let d = JSON.parse(await ev.target.files[0].text());
-    if (Array.isArray(d)) d = { hist: d };
-    const id = w => w.uid + '|' + w.start, have = new Set(hist.map(id));
-    hist = hist.concat(d.hist.filter(w => !have.has(id(w)))).sort((x, y) => x.start - y.start);
-    prog = { ...prog, ...(d.prog || {}) }; over = { ...over, ...(d.over || {}) };
-    LS.set('gym.hist', hist); LS.set('gym.prog', prog); LS.set('gym.over', over); draw();
-  } catch { alert('El archivo no es una copia válida.'); }
-  ev.target.value = '';
-});
+$('#imp').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) importText(await f.text()); ev.target.value = ''; });
 
 /* ---------- arranque ---------- */
-fetch('routines.json', { cache: 'no-cache' }).then(r => r.json()).then(d => { users = d.users || []; cfg = { ...cfg, ...(d.progression || {}) }; })
-  .catch(() => { loadErr = 'No se pudo leer routines.json. Revisa que exista y que el JSON sea válido.'; })
-  .finally(() => { if (cur) { uid = cur.uid; view = 'workout'; } draw(); });
-if (cur) keepAwake();
+if (cur) { view = 'workout'; keepAwake(); }
+draw();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
