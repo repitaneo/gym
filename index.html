@@ -14,7 +14,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0e1218;--card:#171d26;--ink:#eef1f5;--mut:#8b95a5;--line:#273040;--acc:#5b8cff;--accink:#0e1218;--ok:#3ecf7a;--bad:#ff7a6b;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 96px)}
+body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 150px)}
 main{max-width:520px;margin:0 auto;padding:16px}
 h1{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:8px 0 18px}
 h2{font-size:26px;font-weight:800;letter-spacing:-.01em;margin:14px 0 2px}
@@ -79,11 +79,32 @@ textarea{width:100%;font:14px/1.4 ui-monospace,Menlo,monospace;padding:12px;bord
 :root{--int:#c76a12}@media(prefers-color-scheme:dark){:root{--int:#f0a04b}}
 .tag{font-style:normal;display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;padding:1px 8px;border-radius:999px;border:1.5px solid currentColor;margin-right:4px}
 .tag.f{color:var(--acc)}.tag.i{color:var(--int)}
+#timer{flex-direction:column;align-items:stretch;gap:6px;padding-top:10px}
+#timer>div{flex:none;flex-direction:row;line-height:1.1}
+#timer .tr{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+#timer .tb{display:flex;gap:8px}#timer .tb button{flex:1;padding:10px 4px;font-size:14px}
+#tl{font:700 13px system-ui;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#timer[data-phase=prep]{background:var(--int)}
+.now{border:2px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;background:var(--card)}
+.now small{font:700 12px system-ui;letter-spacing:.08em;color:var(--mut)}
+.now h2{margin:4px 0}.now .tgt{margin-bottom:4px}
+.now.w{border-color:var(--acc)}.now.r{border-color:var(--ok)}.now.p{border-color:var(--int)}
+.stn{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
+.wl{display:flex;align-items:baseline;gap:4px;width:96px}
+.wl input{width:100%;font:800 20px system-ui;text-align:right;background:transparent;color:inherit;border:0;border-bottom:2px solid var(--line);outline:0;padding:2px 0;border-radius:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{min-width:56px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:transparent;font-weight:700}
+.chip.done{background:var(--ok);border-color:var(--ok);color:var(--accink)}
+.chip.run{border-color:var(--acc);border-width:3px}
+.btn.big{width:100%;padding:18px;font-size:18px;margin:10px 0}
+#timer .tb #tp{flex:2.4;font-size:16px;font-weight:800}
+#timer .tb #tp:disabled{opacity:.6}
+#timer[data-phase=idle]{background:var(--acc)}
 </style>
 </head>
 <body>
 <main id="app"></main>
-<div id="timer" hidden><div><small id="tl">ACTIVIDAD</small><span id="tt">0:00</span></div><button data-act="t15">+15 s</button><button data-act="tskip">Saltar</button><button data-act="tstop">Parar</button></div>
+<div id="timer" hidden><div class="tr"><div id="tl">LISTO</div><span id="tt">0:00</span></div><div class="tb"><button id="tp" data-act="tplay">▶︎ Iniciar</button><button id="t15b" data-act="t15">+15 s</button><button id="tskb" data-act="tskip">Saltar</button><button id="tstb" data-act="tstop">Parar</button></div></div>
 <input type="file" id="imp" accept=".json,application/json" hidden>
 <script>
 const $ = s => document.querySelector(s);
@@ -115,14 +136,16 @@ const TEMPLATE = { routines: [
     { name: 'Sentadilla', sets: 4, reps: '6-8', weight: 40, note: 'Espalda recta' },
     { name: 'Zancadas', sets: 3, reps: 10, weight: 12 },
     { name: 'Plancha', sets: 3, time: 45, rest: 30 }] },
-  { id: 'tronco-hiit', name: 'Tronco (HIIT)', type: 'intervalos', zona: 'tronco', work: 45, rest: 15, minutes: 25, exercises: [
-    { name: 'Flexiones', sets: 4 },
-    { name: 'Remo a un brazo', sets: 4, weight: 10 }] }] };
+  { id: 'tronco-hiit', name: 'Tronco (HIIT)', type: 'intervalos', zona: 'tronco', work: 45, rest: 15, rounds: 3, minutes: 25,
+    warmup: [{ name: 'Movilidad de hombros', sets: 2 }],
+    exercises: [{ name: 'Flexiones' }, { name: 'Remo a un brazo', weight: 10 }, { name: 'Press militar', weight: 8 }] }] };
 const TYPES = { fuerza: 'fuerza', strength: 'fuerza', intervalos: 'intervalos', intervals: 'intervalos' };
 const ZONAS = ['pierna', 'tronco', 'completo'];
 const ZN = { pierna: 'Pierna', tronco: 'Tronco', completo: 'Completo', '': 'Sin zona' };
 const clean = s => String(s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const typeOf = r => r.type || (r.exercises.every(e => e.time != null) ? 'intervalos' : 'fuerza');
+const roundsOf = r => r.rounds || Math.max(1, ...r.exercises.map(e => e.sets || 1));
+const sizeText = r => typeOf(r) === 'intervalos' ? roundsOf(r) + ' rondas × ' + r.exercises.length + ' estaciones' : r.exercises.length + ' ejercicios';
 const tag = r => { const t = typeOf(r); return `<em class="tag ${t === 'intervalos' ? 'i' : 'f'}">${t === 'intervalos' ? 'INTERVALOS' : 'FUERZA'}</em>`; };
 
 /* ---------- carga de planes (JSON) ---------- */
@@ -138,8 +161,7 @@ function normalize(d) {   // acepta {routines:[...]} y, por compatibilidad, el f
     if (r.type != null) { type = TYPES[clean(r.type)]; if (!type) throw new Error(label + ': "type" debe ser "fuerza" o "intervalos".'); }
     if (r.zona != null) { zona = clean(r.zona); if (!ZONAS.includes(zona)) throw new Error(label + ': "zona" debe ser "pierna", "tronco" o "completo".'); }
     const wk = num(r.work), dr = num(r.rest);   // valores por defecto de la rutina para ejercicios por tiempo
-    const exercises = r.exercises.map((e, j) => {
-      const where = label + ', ejercicio ' + (j + 1);
+    const norm = (e, where) => {   // un ejercicio: por repeticiones o por tiempo
       if (!e || !e.name) throw new Error(where + ': falta "name".');
       const sets = Math.max(1, parseInt(e.sets) || 1), note = e.note ? { note: String(e.note) } : {}, w = num(e.weight), wt = w != null ? { weight: w } : {};
       const tm = e.time != null ? e.time : (e.reps == null && wk > 0 ? wk : null);
@@ -150,9 +172,24 @@ function normalize(d) {   // acepta {routines:[...]} y, por compatibilidad, el f
       }
       if (e.reps == null || !/^\d+(-\d+)?$/.test(String(e.reps).trim())) throw new Error(where + ': falta "reps" (por ejemplo 10 u "8-12") o "time".');
       return { name: String(e.name), sets, reps: typeof e.reps === 'number' ? e.reps : String(e.reps).trim(), ...wt, ...note };
-    });
-    if (type === 'intervalos' && exercises.some(e => e.reps != null)) throw new Error(label + ': una rutina de intervalos solo admite ejercicios por tiempo (usa "time", o "work" en la rutina).');
-    return { id: String(r.id || slug), name: String(r.name), type: type || (exercises.every(e => e.time != null) ? 'intervalos' : 'fuerza'), zona, ...(r.minutes ? { minutes: r.minutes } : {}), exercises };
+    };
+    const exercises = r.exercises.map((e, j) => norm(e, label + ', ejercicio ' + (j + 1)));
+    const warm = Array.isArray(r.warmup) ? r.warmup.map((e, j) => {
+      const x = norm(e, label + ', calentamiento ' + (j + 1));
+      if (x.time == null) throw new Error(label + ', calentamiento ' + (j + 1) + ': el calentamiento va por tiempo ("time").');
+      return x;
+    }) : [];
+    const base = { id: String(r.id || slug), name: String(r.name), zona, ...(r.minutes ? { minutes: r.minutes } : {}) };
+    const allTime = exercises.every(e => e.time != null);
+    if ((type || (allTime ? 'intervalos' : 'fuerza')) === 'intervalos') {
+      if (!allTime) throw new Error(label + ': una rutina de intervalos solo admite ejercicios por tiempo (usa "time", o "work" en la rutina).');
+      const given = Math.max(0, ...r.exercises.map(e => parseInt(e.sets) || 0));
+      const rounds = r.rounds != null ? parseInt(r.rounds) : (given || 3), rr = num(r.roundRest);
+      if (!(rounds >= 1 && rounds <= 20)) throw new Error(label + ': "rounds" debe ser un número entre 1 y 20.');
+      // circuito: cada ejercicio es una estación que se hace una vez por ronda
+      return { ...base, type: 'intervalos', rounds, ...(rr >= 0 ? { roundRest: rr } : {}), ...(warm.length ? { warmup: warm } : {}), exercises: exercises.map(({ sets, ...e }) => e) };
+    }
+    return { ...base, type: 'fuerza', exercises: [...warm, ...exercises] };
   });
 }
 function loadData(d) {
@@ -193,19 +230,29 @@ function stats(rid) {
   const hs = hist.filter(h => h.routineId === rid);
   return { count: hs.filter(h => h.complete).length, last: hs.slice(-4).reverse() };
 }
+function mkEx(e, n) {   // ejercicio por tiempo con n series (o rondas)
+  return { name: e.name, note: e.note || '', mode: 'time', hasW: e.weight != null, time: e.time, rest: e.rest || 0, pw: e.weight,
+    sets: Array.from({ length: n }, () => ({ weight: e.weight, time: e.time, done: false })) };
+}
 function startWorkout(r) {
   stopT(); editing = false;
-  cur = {
-    routineId: r.id, name: r.name, start: Date.now(),
-    exercises: r.exercises.map(e => {
-      const t = e.time != null;
-      return {
-        name: e.name, note: e.note || '', mode: t ? 'time' : 'reps', hasW: e.weight != null,
-        reps: t ? undefined : e.reps, time: t ? e.time : undefined, rest: t ? e.rest || 0 : 0, pw: e.weight,
-        sets: Array.from({ length: e.sets }, () => ({ reps: t ? undefined : first(e.reps), weight: e.weight, time: t ? e.time : undefined, done: false }))
-      };
-    })
-  };
+  if (typeOf(r) === 'intervalos') {   // circuito: calentamiento + N rondas por todas las estaciones
+    const warm = r.warmup || [], n = roundsOf(r);
+    cur = { routineId: r.id, name: r.name, start: Date.now(), circuit: { rounds: n, roundRest: r.roundRest, warm: warm.length },
+      exercises: [...warm.map(e => mkEx(e, e.sets || 1)), ...r.exercises.map(e => mkEx(e, n))] };
+  } else {
+    cur = {
+      routineId: r.id, name: r.name, start: Date.now(),
+      exercises: r.exercises.map(e => {
+        const t = e.time != null;
+        return {
+          name: e.name, note: e.note || '', mode: t ? 'time' : 'reps', hasW: e.weight != null,
+          reps: t ? undefined : e.reps, time: t ? e.time : undefined, rest: t ? e.rest || 0 : 0, pw: e.weight,
+          sets: Array.from({ length: e.sets }, () => ({ reps: t ? undefined : first(e.reps), weight: e.weight, time: t ? e.time : undefined, done: false }))
+        };
+      })
+    };
+  }
   exIdx = 0; saveCur(); view = 'workout'; keepAwake(); draw();
 }
 function saveEdit() {
@@ -235,43 +282,139 @@ function saveEdit() {
   }
   editing = false; saveCur(); draw(true);
 }
+function saveCircuitEdit() {
+  const c = cur.circuit, v = id => $('#' + id).value.trim();
+  const n = parseInt(v('ed-rounds')), wk = num(v('ed-time')), rs = num(v('ed-rest')), rr = v('ed-rr') === '' ? undefined : num(v('ed-rr'));
+  if (!(n >= 1 && n <= 20)) return alert('Las rondas deben estar entre 1 y 20.');
+  if (!(wk > 0) || rs == null || rs < 0 || (v('ed-rr') !== '' && !(rr >= 0))) return alert('Pon un trabajo mayor que 0 y descansos de 0 o más.');
+  stopT();
+  cur.exercises.slice(c.warm).forEach(e => {
+    while (e.sets.length < n) e.sets.push({ done: false });
+    e.sets.length = n; e.time = wk; e.rest = rs;
+    e.sets.forEach(s => { if (!s.done) { s.time = wk; s.weight = e.pw; } });
+  });
+  c.rounds = n; c.roundRest = rr;
+  const rt = plan.routines.find(x => x.id === cur.routineId);
+  if (rt) {   // queda guardado en la rutina para las próximas veces
+    rt.rounds = n; if (rr === undefined) delete rt.roundRest; else rt.roundRest = rr;
+    rt.exercises.forEach(d => { d.time = wk; d.rest = rs; });
+    savePlan();
+  }
+  editing = false; saveCur(); draw(true);
+}
+function setStationWeight(i, val) {
+  const e = cur.exercises[i], w = val.trim() === '' ? undefined : num(val);
+  e.pw = w; e.hasW = w !== undefined; e.sets.forEach(s => { if (!s.done) s.weight = w; });
+  const rt = plan.routines.find(x => x.id === cur.routineId), d = rt && rt.exercises.find(x => x.name === e.name);
+  if (d) { if (w === undefined) delete d.weight; else d.weight = w; savePlan(); }
+  saveCur();
+}
 function finish() {
   if (cur.exercises.some(e => e.sets.some(s => !s.done)) && !confirm('Hay series sin marcar. ¿Terminar igualmente?')) return;
   hist.push({ ...cur, end: Date.now(), complete: cur.exercises.every(e => e.sets.every(s => s.done)) }); saveHist();
   cur = null; saveCur(); stopT(); editing = false; view = 'hist'; draw();
 }
 
-/* ---------- temporizador (solo ejercicios por tiempo: actividad + descanso) ---------- */
+/* ---------- temporizador único (play/pausa común) para series por tiempo y circuitos ---------- */
 let T = null, tInt = null, actx = null;
-function startSet(i) {
-  const s = cur.exercises[exIdx].sets[i]; if (!(s.time > 0)) return;
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
-  T = { phase: 'work', end: Date.now() + s.time * 1000, ei: exIdx, si: i }; showT(); draw(true);
+const PLAY = '\u25B6\uFE0E', PAUSE = '\u275A\u275A';
+const audio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch {} };
+const where = s => cur.circuit ? (s.ei < cur.circuit.warm ? 'CALENT.' : 'RONDA ' + (s.si + 1) + '/' + cur.circuit.rounds) : 'SERIE ' + (s.si + 1) + '/' + cur.exercises[s.ei].sets.length;
+/* ejercicio por tiempo: todas las series pendientes seguidas, cada una con su descanso */
+function setSteps(ei) {
+  const e = cur.exercises[ei], S = [{ k: 'prep', secs: 5 }];
+  e.sets.forEach((s, k) => {
+    if (s.done) return;
+    S.push({ k: 'work', ei, si: k, secs: s.time });
+    if (e.rest > 0) S.push({ k: 'rest', ei, si: k, secs: e.rest });
+  });
+  if (S[S.length - 1].k === 'rest') S.pop();
+  return S;
 }
-function showT() {
-  $('#timer').dataset.phase = T.phase; $('#tl').textContent = T.phase === 'work' ? 'ACTIVIDAD' : 'DESCANSO'; $('#timer').hidden = false;
-  clearInterval(tInt); tick(); tInt = setInterval(tick, 250);
+/* circuito: calentamiento y después, ronda a ronda, todas las estaciones (trabajo + descanso) */
+function circuitSteps() {
+  const c = cur.circuit, ex = cur.exercises, w = c.warm, S = [{ k: 'prep', secs: 5 }];
+  for (let i = 0; i < w; i++) ex[i].sets.forEach((s, k) => {
+    if (s.done) return;
+    S.push({ k: 'work', ei: i, si: k, secs: s.time });
+    if (ex[i].rest > 0) S.push({ k: 'rest', ei: i, si: k, secs: ex[i].rest });
+  });
+  for (let r = 0; r < c.rounds; r++) for (let j = w; j < ex.length; j++) {
+    const s = ex[j].sets[r]; if (!s || s.done) continue;
+    S.push({ k: 'work', ei: j, si: r, secs: s.time });
+    const rs = j === ex.length - 1 && c.roundRest != null ? c.roundRest : ex[j].rest;   // al acabar la ronda, descanso entre rondas
+    if (rs > 0) S.push({ k: 'rest', ei: j, si: r, secs: rs });
+  }
+  if (S[S.length - 1].k === 'rest') S.pop();
+  return S;
+}
+const stepsFor = () => cur.circuit ? circuitSteps() : setSteps(exIdx);
+function nextWork() {
+  if (!T) return null;
+  for (let i = T.idx + 1; i < T.steps.length; i++) if (T.steps[i].k === 'work') return T.steps[i];
+  return null;
+}
+function label() {
+  if (T.phase === 'prep') return 'PREPARADOS';
+  const s = T.steps[T.idx], e = cur.exercises[s.ei];
+  if (T.phase === 'work') return 'TRABAJO · ' + where(s) + ' · ' + e.name;
+  const nx = nextWork();
+  return 'DESCANSO' + (nx ? ' · SIGUE: ' + (cur.circuit ? cur.exercises[nx.ei].name : where(nx)) : '');
+}
+/* barra inferior: es el único control. Sin temporizador en marcha muestra "Iniciar"; en marcha, "Pausa"/"Seguir" */
+function bar() {
+  const b = $('#timer'), ex = view === 'workout' && cur ? cur.exercises : null;
+  const timed = ex && (cur.circuit || (ex[exIdx] && ex[exIdx].mode === 'time'));
+  if (!T && !timed) { b.hidden = true; return; }
+  b.hidden = false;
+  ['t15b', 'tskb', 'tstb'].forEach(id => { $('#' + id).hidden = !T; });
+  if (T) {
+    b.dataset.phase = T.phase; $('#tl').textContent = label(); $('#tp').disabled = false;
+    $('#tp').textContent = T.paused ? PLAY + ' Seguir' : PAUSE + ' Pausa';
+  } else {
+    const first = stepsFor().find(s => s.k === 'work'), any = (cur.circuit ? ex : [ex[exIdx]]).some(e => e.sets.some(s => s.done));
+    b.dataset.phase = 'idle';
+    $('#tl').textContent = first ? (any ? 'CONTINUAR' : 'LISTO') + ' · ' + where(first) + (cur.circuit ? '' : ' · ' + ex[exIdx].name) : 'COMPLETADO';
+    $('#tt').textContent = first ? fmt(first.secs) : '';
+    $('#tp').textContent = first ? PLAY + ' ' + (any ? 'Continuar' : 'Iniciar') : 'Hecho';
+    $('#tp').disabled = !first;
+  }
+}
+function playPause() {
+  if (T) {
+    if (T.paused) { T.end = Date.now() + T.left; T.paused = false; }
+    else { T.left = T.end - Date.now(); T.paused = true; }
+    bar(); return;
+  }
+  const steps = stepsFor();
+  if (steps.length <= 1) return;
+  audio(); keepAwake(); T = { steps, idx: 0 }; beginStep();
+}
+function beginStep() {
+  const s = T.steps[T.idx];
+  T.phase = s.k; T.ei = s.ei; T.si = s.si; T.end = Date.now() + s.secs * 1000; T.paused = false; T.b = 99;
+  showT(); if (view === 'workout') draw(true);
+}
+function showT() { clearInterval(tInt); bar(); tick(); tInt = setInterval(tick, 250); }
+function nextStep() {   // termina el paso actual (si era trabajo, marca la serie) y sigue solo con el siguiente
+  const s = T.steps[T.idx];
+  if (s.k === 'work') { cur.exercises[s.ei].sets[s.si].done = true; saveCur(); }
+  if (++T.idx >= T.steps.length) { stopT(); if (view === 'workout') draw(true); return; }
+  beginStep();
 }
 function tick() {
-  if (!T) return;
+  if (!T || T.paused) return;
   const l = Math.ceil((T.end - Date.now()) / 1000);
-  if (l > 0) { $('#tt').textContent = fmt(l); return; }
-  beep();
-  if (T.phase === 'work' && cur) {
-    const e = cur.exercises[T.ei], s = e && e.sets[T.si];
-    if (s) { s.done = true; saveCur(); }
-    if (e && e.rest > 0 && T.si < e.sets.length - 1) { T = { phase: 'rest', end: Date.now() + e.rest * 1000, ei: T.ei, si: T.si }; showT(); }
-    else stopT();
-    if (view === 'workout') draw(true);
-  } else { stopT(); if (view === 'workout') draw(true); }
+  if (l > 0) { $('#tt').textContent = fmt(l); if (l <= 3 && T.b !== l) { T.b = l; beep(660, .12, false); } return; }
+  beep(); nextStep();
 }
-function stopT() { clearInterval(tInt); T = null; $('#timer').hidden = true; }
-function beep() {
-  navigator.vibrate && navigator.vibrate([200, 100, 200]);
+function stopT() { clearInterval(tInt); T = null; bar(); }
+function beep(f = 880, d = .4, vib = true) {
+  if (vib && navigator.vibrate) navigator.vibrate([200, 100, 200]);
   try {
     const o = actx.createOscillator(), g = actx.createGain();
-    o.connect(g); g.connect(actx.destination); o.frequency.value = 880; g.gain.value = .15;
-    o.start(); o.stop(actx.currentTime + .4);
+    o.connect(g); g.connect(actx.destination); o.frequency.value = f; g.gain.value = .15;
+    o.start(); o.stop(actx.currentTime + d);
   } catch {}
 }
 async function keepAwake() { try { await navigator.wakeLock.request('screen'); } catch {} }
@@ -284,7 +427,7 @@ function routineCard(r) {
     ? st.last.map(h => `<span class="dt ${h.complete ? 'ok' : 'ko'}">${h.complete ? '✓' : '✗'} ${dstr(h.start)} · ${weekLabel(h.start)}</span>`).join('')
     : '<span class="dt mut">Sin entrenamientos todavía</span>';
   return `<button class="card" data-act="start" data-id="${esc(r.id)}"><b>${esc(r.name)}</b>
-    <span>${tag(r)} ${r.exercises.length} ejercicios${r.minutes ? ' · ~' + r.minutes + ' min' : ''} · completada ${st.count} ${st.count === 1 ? 'vez' : 'veces'}</span>${dates}</button>`;
+    <span>${tag(r)} ${sizeText(r)}${r.minutes ? ' · ~' + r.minutes + ' min' : ''} · completada ${st.count} ${st.count === 1 ? 'vez' : 'veces'}</span>${dates}</button>`;
 }
 function home() {
   const order = r => typeOf(r) === 'fuerza' ? 0 : 1;
@@ -305,12 +448,54 @@ function editorHtml(e) {
     <div class="nav"><button class="btn" data-act="edcancel">Cancelar</button><button class="btn p" data-act="edsave">Guardar</button></div>
     <p class="mut">Se guarda en la rutina para las próximas veces.</p></div>`;
 }
+function circuitEditor() {
+  const c = cur.circuit, e = cur.exercises[c.warm] || {};
+  return `<div class="ed"><label>Rondas<input id="ed-rounds" inputmode="numeric" value="${c.rounds}"></label>
+    <label>Trabajo (s)<input id="ed-time" inputmode="numeric" value="${e.time ?? ''}"></label>
+    <label>Descanso (s)<input id="ed-rest" inputmode="numeric" value="${e.rest ?? ''}"></label>
+    <label>Entre rondas (s)<input id="ed-rr" inputmode="numeric" value="${c.roundRest ?? ''}" placeholder="igual"></label>
+    <div class="nav"><button class="btn" data-act="edcancel">Cancelar</button><button class="btn p" data-act="edsave">Guardar</button></div>
+    <p class="mut">Se guarda en la rutina para las próximas veces. El peso de cada estación se cambia en su tarjeta.</p></div>`;
+}
+function circuitView() {
+  const c = cur.circuit, ex = cur.exercises, w = c.warm, live = T;
+  const pend = live ? nextWork() : circuitSteps().find(s => s.k === 'work');
+  const anyDone = ex.some(e => e.sets.some(s => s.done));
+  const lab = s => (s.ei < w ? 'Calentamiento' : 'Ronda ' + (s.si + 1) + '/' + c.rounds).toUpperCase();
+  const desc = s => ex[s.ei].name + (ex[s.ei].hasW ? ' · ' + ex[s.ei].pw + ' kg' : '');
+  let head, title, sub = '', note = '', after = '', cls = '';
+  if (live && live.phase === 'work') {
+    const s = live.steps[live.idx], e = ex[s.ei];
+    head = 'TRABAJO · ' + lab(s); title = e.name; sub = (e.hasW ? e.pw + ' kg · ' : '') + s.secs + ' s'; note = e.note; cls = 'w';
+    after = pend ? 'Después: ' + desc(pend) : 'Es el último intervalo';
+  } else if (pend) {
+    const e = ex[pend.ei];
+    head = (live ? (live.phase === 'rest' ? 'DESCANSO' : 'PREPARADOS') : anyDone ? 'CONTINUAR' : 'LISTO') + ' · ' + lab(pend);
+    title = (live ? 'Siguiente: ' : '') + e.name; sub = (e.hasW ? e.pw + ' kg · ' : '') + pend.secs + ' s'; note = e.note;
+    cls = live ? (live.phase === 'rest' ? 'r' : 'p') : '';
+    after = live ? '' : 'Pulsa ' + (anyDone ? 'Continuar' : 'Iniciar') + ' en la barra de abajo.';
+  } else { head = 'COMPLETADO'; title = '¡Circuito completado!'; after = 'Pulsa Terminar para guardarlo.'; cls = 'r'; }
+  const stn = ex.slice(w);
+  let marked = false;
+  const dots = Array.from({ length: c.rounds }, (_, r) => stn.every(e => e.sets[r] && e.sets[r].done) ? '<i class="ok"></i>' : !marked && (marked = true) ? '<i class="on"></i>' : '<i></i>').join('');
+  const card = (e, i) => `<div class="stn"><div class="top"><b>${esc(e.name)}</b>${i >= w ? `<label class="wl"><input inputmode="decimal" data-cw="${i}" value="${e.pw ?? ''}" placeholder="kg"><small>kg</small></label>` : ''}</div>
+    <div class="chips">${e.sets.map((s, k) => `<button class="chip ${s.done ? 'done' : ''} ${live && live.phase === 'work' && live.ei === i && live.si === k ? 'run' : ''}" data-act="cchk" data-e="${i}" data-i="${k}">${i >= w ? 'R' + (k + 1) : k + 1}${s.done ? ' ✓' : ''}</button>`).join('')}</div></div>`;
+  return `<div class="top"><span class="mut">${esc(cur.name)} · ${c.rounds} rondas × ${stn.length} estaciones</span></div>
+    <div class="dots">${dots}</div>
+    <div class="now ${cls}"><small>${head}</small><h2>${esc(title)}</h2>${sub ? `<div class="tgt">${esc(sub)}</div>` : ''}${note ? `<p class="note">${esc(note)}</p>` : ''}${after ? `<p class="mut">${esc(after)}</p>` : ''}</div>
+    ${editing ? circuitEditor() : ''}
+    ${w ? '<h3>Calentamiento</h3>' + ex.slice(0, w).map((e, i) => card(e, i)).join('') : ''}
+    <div class="top"><h3 style="margin:18px 0 0">Circuito</h3><button class="btn s" data-act="edit">Ajustar</button></div>
+    ${stn.map((e, k) => card(e, w + k)).join('')}
+    <div class="nav"><button class="btn p" data-act="finish">Terminar</button></div>
+    <div class="nav" style="margin-top:28px"><button class="btn d" data-act="reset">Reiniciar entrenamiento</button><button class="btn d" data-act="cancel">Salir sin guardar</button></div>`;
+}
 function workout() {
   const e = cur.exercises[exIdx], t = e.mode === 'time', lt = lastTime(e.name), n = cur.exercises.length;
   const dots = cur.exercises.map((x, i) => `<i class="${i === exIdx ? 'on' : x.sets.every(s => s.done) ? 'ok' : ''}"></i>`).join('');
-  const rows = e.sets.map((s, i) => `<div class="set ${s.done ? 'done' : ''} ${T && T.ei === exIdx && T.si === i ? 'run' : ''} ${e.hasW && t ? 'tw' : ''}"><span class="n">${i + 1}</span>` +
+  const rows = e.sets.map((s, i) => `<div class="set ${s.done ? 'done' : ''} ${T && T.phase === 'work' && T.ei === exIdx && T.si === i ? 'run' : ''} ${e.hasW && t ? 'tw' : ''}"><span class="n">${i + 1}</span>` +
     (e.hasW ? `<label><input inputmode="decimal" data-f="weight" data-i="${i}" value="${s.weight ?? ''}"><small>kg</small></label>` : '') +
-    (t ? `<label><input inputmode="numeric" data-f="time" data-i="${i}" value="${s.time ?? ''}"><small>s</small></label><button class="chk go" data-act="go" data-i="${i}" aria-label="Iniciar serie">\u25B6\uFE0E</button>`
+    (t ? `<label><input inputmode="numeric" data-f="time" data-i="${i}" value="${s.time ?? ''}"><small>s</small></label>`
        : `<label><input inputmode="numeric" data-f="reps" data-i="${i}" value="${s.reps ?? ''}"><small>reps</small></label>`) +
     `<button class="chk" data-act="chk" data-i="${i}" aria-label="Marcar serie">${s.done ? '✓' : ''}</button></div>`).join('');
   const target = e.sets.length + ' × ' + (t ? e.time + ' s' + (e.rest ? ' · descanso ' + e.rest + ' s' : '') : e.reps) + (e.hasW ? ' · ' + e.pw + ' kg' : '');
@@ -319,6 +504,7 @@ function workout() {
     <div class="top"><div class="tgt">${esc(target)}</div><button class="btn s" data-act="edit">Ajustar</button></div>
     ${editing ? editorHtml(e) : ''}
     ${e.note ? `<p class="note">${esc(e.note)}</p>` : ''}${lt ? `<p class="mut">Última vez, ${esc(lt)}</p>` : ''}
+    ${t ? '<p class="mut">Las series y los descansos corren solos: pulsa Iniciar en la barra de abajo.</p>' : ''}
     ${rows}
     <div class="nav"><button class="btn" data-act="prev" ${exIdx === 0 ? 'disabled' : ''}>Anterior</button>
     ${exIdx < n - 1 ? '<button class="btn p" data-act="next">Siguiente</button>' : '<button class="btn p" data-act="finish">Terminar</button>'}</div>
@@ -371,7 +557,7 @@ function statsView() {
 }
 function planView() {
   const list = plan.routines.map(r => `<div class="hw"><div class="top"><b>${esc(r.name)}</b><button class="btn s d" data-act="delr" data-id="${esc(r.id)}">Borrar</button></div>
-    <p class="mut">${tag(r)} ${r.exercises.length} ejercicios · ${ZN[r.zona || '']}</p></div>`).join('') || '<p class="mut">No hay rutinas cargadas.</p>';
+    <p class="mut">${tag(r)} ${sizeText(r)} · ${ZN[r.zona || '']}</p></div>`).join('') || '<p class="mut">No hay rutinas cargadas.</p>';
   return `<div class="top"><button class="link" data-act="home">‹ Inicio</button></div><h1>Plan</h1><div id="flash"></div>
     <h3>Cargar rutinas</h3>
     <textarea id="paste" rows="7" placeholder="Pega aquí tu JSON"></textarea>
@@ -383,8 +569,9 @@ function planView() {
     <div class="nav"><button class="btn" data-act="export">Exportar copia</button></div>`;
 }
 function draw(keep) {
-  $('#app').innerHTML = view === 'workout' && cur ? workout() : view === 'hist' ? histView() : view === 'stats' ? statsView() : view === 'plan' ? planView() : home();
+  $('#app').innerHTML = view === 'workout' && cur ? (cur.circuit ? circuitView() : workout()) : view === 'hist' ? histView() : view === 'stats' ? statsView() : view === 'plan' ? planView() : home();
   if (!keep) window.scrollTo(0, 0);
+  bar();
 }
 
 /* ---------- eventos ---------- */
@@ -393,7 +580,11 @@ document.addEventListener('input', ev => {
   if (!f || !cur) return;
   cur.exercises[exIdx].sets[+ev.target.dataset.i][f] = num(ev.target.value); saveCur();
 });
-document.addEventListener('change', ev => { if (ev.target.id === 'exsel') { statEx = ev.target.value; draw(true); } });
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.id === 'exsel') { statEx = t.value; draw(true); }
+  else if (t.dataset && t.dataset.cw != null && cur) setStationWeight(+t.dataset.cw, t.value);
+});
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, go = v => { view = v; draw(); };
@@ -403,10 +594,11 @@ document.addEventListener('click', ev => {
   }
   else if (a === 'resume') { go('workout'); keepAwake(); }
   else if (a === 'chk') { const s = cur.exercises[exIdx].sets[+b.dataset.i]; s.done = !s.done; saveCur(); draw(true); }
-  else if (a === 'go') startSet(+b.dataset.i);
   else if (a === 'edit') { editing = !editing; draw(true); }
   else if (a === 'edcancel') { editing = false; draw(true); }
-  else if (a === 'edsave') saveEdit();
+  else if (a === 'edsave') { if (cur.circuit) saveCircuitEdit(); else saveEdit(); }
+  else if (a === 'cchk') { const s = cur.exercises[+b.dataset.e].sets[+b.dataset.i]; s.done = !s.done; saveCur(); draw(true); }
+  else if (a === 'tplay') playPause();
   else if (a === 'next') { exIdx++; editing = false; draw(); }
   else if (a === 'prev') { exIdx--; editing = false; draw(); }
   else if (a === 'finish') finish();
@@ -424,8 +616,8 @@ document.addEventListener('click', ev => {
   else if (a === 'file') $('#imp').click();
   else if (a === 'tpl') $('#paste').value = JSON.stringify(TEMPLATE, null, 2);
   else if (a === 'export') exportCopy();
-  else if (a === 't15') { if (T) { T.end += 15000; tick(); } }
-  else if (a === 'tskip') { if (T) { T.end = 0; tick(); } }
+  else if (a === 't15') { if (T) { if (T.paused) { T.left += 15000; $('#tt').textContent = fmt(Math.ceil(T.left / 1000)); } else { T.end += 15000; tick(); } } }
+  else if (a === 'tskip') { if (T) { T.paused = false; T.end = 0; tick(); } }
   else if (a === 'tstop') { stopT(); if (view === 'workout') draw(true); }
 });
 $('#imp').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) importText(await f.text()); ev.target.value = ''; });

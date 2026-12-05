@@ -4,7 +4,7 @@ App de entrenamiento para el móvil. Funciona sin servidor: las rutinas, el hist
 
 ## Archivos
 - `index.html`, `sw.js`, `manifest.json` y los 3 iconos `.png`: la app. No hace falta tocarlos.
-- `plan-eva.json`, `plan-marcos.json`, `plan-marcos-hiit.json`: planes de ejemplo para cargar desde la app.
+- `plan-eva.json`, `plan-marcos.json`, `plan-marcos-hiit.json`, `plan-marcos-hiit-tronco.json`: planes de ejemplo para cargar desde la app.
 
 ## Actualizar la app en GitHub
 1. En el repositorio: **Add file → Upload files**. Sube los archivos de la carpeta (los que tengan el mismo nombre se sustituyen).
@@ -17,8 +17,23 @@ Pantalla **Plan**:
 - Pega el JSON en el cuadro y pulsa **Cargar texto**, o usa **Elegir archivo**.
 - Puedes cargar tantos JSON como quieras: las rutinas se van sumando.
 - Si una rutina tiene el mismo `id` que otra ya cargada, **la sustituye** (y se pierden los ajustes de peso, series, etc. que hubieras hecho desde la app en esa rutina).
-- **Ver plantilla del formato** rellena el cuadro con un ejemplo completo.
+- **Ver plantilla del formato** rellena el cuadro con un ejemplo completo (una de fuerza y un circuito de intervalos).
 - **Exportar copia** guarda rutinas e historial en un archivo; se recupera con **Elegir archivo**.
+
+## Dos tipos de rutina
+
+### Fuerza (`"type": "fuerza"`)
+Ejercicios uno detrás de otro, con todas sus series seguidas. Cada ejercicio va **por repeticiones** (sin temporizador, solo marcas la serie) o **por tiempo** (plancha, calentamiento…): pulsas **Iniciar** una vez y todas las series corren solas, cada una con su cuenta atrás de actividad y su descanso, sin volver a pulsar nada.
+
+### Intervalos (`"type": "intervalos"`): circuito por estaciones
+Los ejercicios son **estaciones** y se hace una pasada completa por todas antes de empezar la siguiente ronda:
+
+> calentamiento → ronda 1 (estación 1, 2, 3, 4, 5) → ronda 2 (estación 1, 2, 3, 4, 5) → … → última ronda
+
+Cada estación dura `work` segundos y después hay `rest` segundos de descanso, todo automático con avisos de 3-2-1 y un pitido en cada cambio. Hay una cuenta de 5 s de preparación al empezar. Si paras, al volver a pulsar **Continuar** retoma por lo que falte. También puedes marcar a mano cada ronda de cada estación.
+
+### Un solo control: la barra de abajo
+Tanto en circuitos como en ejercicios por tiempo hay un único botón común en la barra inferior: **Iniciar / Continuar** → **Pausa** → **Seguir**. No hay que pulsar nada al acabar un descanso: el siguiente intervalo arranca solo. Mientras corre, la barra añade **+15 s**, **Saltar** (termina el paso actual y sigue) y **Parar**. En los ejercicios por repeticiones la barra no aparece.
 
 ## Formato del JSON
 ```json
@@ -34,10 +49,12 @@ Pantalla **Plan**:
     },
     {
       "id": "tronco-hiit", "name": "Tronco (HIIT)",
-      "type": "intervalos", "zona": "tronco", "work": 45, "rest": 15, "minutes": 25,
+      "type": "intervalos", "zona": "tronco", "work": 45, "rest": 15, "rounds": 3, "minutes": 25,
+      "warmup": [ { "name": "Movilidad de hombros", "sets": 2 } ],
       "exercises": [
-        { "name": "Flexiones", "sets": 4 },
-        { "name": "Remo a un brazo", "sets": 4, "weight": 10 }
+        { "name": "Flexiones" },
+        { "name": "Remo a un brazo", "weight": 10 },
+        { "name": "Press militar", "weight": 8 }
       ]
     }
   ]
@@ -49,35 +66,37 @@ Pantalla **Plan**:
 |---|---|---|
 | `id` | no (se genera del nombre) | Identificador único. Si se repite, sustituye a la rutina existente. |
 | `name` | sí | Nombre que verás en la app. |
-| `exercises` | sí | Lista de ejercicios, en orden. |
+| `exercises` | sí | Fuerza: lista de ejercicios en orden. Intervalos: las **estaciones** del circuito. |
 | `type` | no | `"fuerza"` o `"intervalos"`. Si falta, se deduce: todo por tiempo = intervalos; si no, fuerza. |
-| `zona` | no | `"pierna"`, `"tronco"` o `"completo"`. La pantalla de inicio agrupa las rutinas por zona. |
+| `zona` | no | `"pierna"`, `"tronco"` o `"completo"`. El inicio agrupa las rutinas por zona. |
 | `minutes` | no | Duración orientativa. |
-| `work`, `rest` | no | Solo para tiempo: segundos de actividad y de descanso por defecto. Los ejercicios que no traigan `time`/`rest` usan estos. |
+| `work`, `rest` | no | Segundos de trabajo y de descanso por defecto para los ejercicios por tiempo que no traigan `time`/`rest`. |
+| `rounds` | solo intervalos | Número de rondas (1-20). Si falta, se usa el mayor `sets` de las estaciones, o 3. |
+| `roundRest` | no, solo intervalos | Descanso (s) al acabar cada ronda, antes de la siguiente. Si falta, es el `rest` normal. |
+| `warmup` | no | Lista de ejercicios por tiempo que se hacen antes. En intervalos van antes del circuito; en fuerza se añaden al principio. |
 
-### Ejercicio
+### Ejercicio (o estación)
 | Campo | Qué es |
 |---|---|
 | `name` | Nombre (obligatorio). |
-| `sets` | Número de series. |
-| `reps` | Repeticiones: un número (`10`) o un rango (`"8-12"`). Ejercicio por repeticiones: **sin temporizador**, solo marcas la serie. |
-| `time` | Segundos de actividad. Ejercicio por tiempo: botón ▶ con cuenta atrás de actividad y después de descanso. |
-| `rest` | Segundos de descanso entre series (solo ejercicios por tiempo; tras la última serie no hay descanso). |
+| `sets` | Series. En **fuerza** y en **warmup**. En las estaciones de intervalos no hace falta: cada estación se hace una vez por ronda. |
+| `reps` | Repeticiones: un número (`10`) o un rango (`"8-12"`). Solo en fuerza. |
+| `time` | Segundos de trabajo (ejercicio por tiempo). Si falta en un ejercicio de intervalos, se usa `work`. |
+| `rest` | Segundos de descanso. Si falta, se usa el `rest` de la rutina. |
 | `weight` | Peso en kg (opcional, vale para repeticiones y para tiempo). |
 | `note` | Nota que aparece bajo el nombre del ejercicio. |
 
 Reglas:
 - Un ejercicio lleva `reps` **o** `time`, no los dos.
 - Una rutina de `fuerza` puede llevar ejercicios por tiempo (calentamiento, planchas).
-- Una rutina de `intervalos` solo admite ejercicios por tiempo; si pones `reps`, la app te avisa.
-- No hay rotaciones entre ejercicios: se hacen todas las series de uno y se pasa al siguiente.
+- Una rutina de `intervalos` (estaciones y calentamiento) solo admite ejercicios por tiempo; si pones `reps`, la app te avisa.
 - Si el JSON tiene un error, la app indica la rutina y el ejercicio donde está.
 
 ## Durante el entrenamiento
-- **Ajustar**: cambia series, repeticiones o actividad/descanso, y peso. Se guarda en la rutina para la próxima vez. Subir pesos es decisión tuya.
-- **Reiniciar entrenamiento**: borra las series marcadas y vuelve al primer ejercicio.
+- **Ajustar**: en fuerza cambia series, repeticiones (o tiempos) y peso del ejercicio; en circuitos cambia rondas, trabajo, descanso y descanso entre rondas. Se guarda en la rutina para la próxima vez. El peso de cada estación se escribe en su tarjeta. Subir pesos es decisión tuya.
+- **Reiniciar entrenamiento**: borra las series marcadas y empieza de cero.
 - **Salir sin guardar**: abandona la sesión sin registrarla.
-- Una rutina cuenta como **completa** solo si marcas todas las series. En su tarjeta verás cuántas veces la has completado y sus últimas 4 fechas: ✓ verde si estaba completa, ✗ roja si no, con "esta semana", "hace 1 semana", etc.
+- Una rutina cuenta como **completa** solo si marcas todas las series (en circuitos, todas las rondas de todas las estaciones). En su tarjeta verás cuántas veces la has completado y sus últimas 4 fechas: ✓ verde si estaba completa, ✗ roja si no, con "esta semana", "hace 1 semana", etc.
 - **Historial** y **Progreso** (gráfica del peso por ejercicio y resumen de 8 semanas).
 
 ## iPhone
