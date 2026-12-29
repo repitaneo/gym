@@ -85,6 +85,8 @@ Tanto en circuitos como en ejercicios por tiempo hay un único botón común en 
 | `rest` | Segundos de descanso. Si falta, se usa el `rest` de la rutina. |
 | `weight` | Peso en kg (opcional, vale para repeticiones y para tiempo). También admite una lista con un valor por serie (`[20, 25, 30]`). |
 | `note` | Nota que aparece bajo el nombre del ejercicio. |
+| `equip` | Opcional. Equipamiento con el que empieza el dibujo: `"mancuernas"`, `"barra"`, `"maquina"` o `"peso corporal"`. Si no lo pones, la app lo deduce del nombre; luego lo eliges tú en el propio ejercicio y se recuerda. |
+| `avatar` | Opcional. Fuerza el dibujo si el nombre no lo reconoce (por ejemplo `"plancha"`, `"remo"`, `"jalon"`, `"prensa"`). |
 
 Reglas:
 - Un ejercicio lleva `reps` **o** `time`, no los dos.
@@ -94,6 +96,14 @@ Reglas:
 - Una rutina de `intervalos` (estaciones y calentamiento) solo admite ejercicios por tiempo; si pones `reps`, la app te avisa.
 - Si el JSON tiene un error, la app indica la rutina y el ejercicio donde está.
 
+## Pantallas
+- **Inicio**: anillos con los minutos de hoy, los de la semana y las sesiones completas de la semana (con 🔥 por semanas seguidas cumpliendo el objetivo), calendario de los últimos 7 días (verde = sesión completa, rojo = incompleta, con los minutos de cada día) y, al tocar un día, sus sesiones. Los minutos salen de la hora de inicio y fin de cada entrenamiento guardado.
+- **Rutinas**: tus rutinas agrupadas por zona. **Progreso**, **Historial** y **Plan** están en la barra de abajo.
+- En **Plan > Perfil y objetivos** pones tu nombre, tus objetivos (minutos al día, a la semana y sesiones por semana) y el tema (oscuro, claro o el del móvil). Se guardan en el móvil, no en el JSON.
+
+## Dibujos de los ejercicios
+Cada ejercicio muestra un avatar animado (posición inicial y final). Si el ejercicio se puede hacer de varias formas, debajo del dibujo aparecen botones **Mancuernas / Barra / Máquina / Peso corporal**; la elección se guarda en la rutina y en el historial. Hay dibujo para unos 50 movimientos (sentadilla, prensa, zancadas, hip thrust, curl femoral, extensión de cuádriceps, abducción/aducción, gemelos, press, remo, jalón, dominadas, curl, tríceps, planchas, abdominales, bici, movilidad…). Los ejercicios que la app no reconoce se muestran sin dibujo; con `avatar` puedes asignarles uno.
+
 ## Durante el entrenamiento
 - **Cada serie tiene sus propios valores.** En fuerza, cada fila (serie) tiene su peso y sus repeticiones (o sus segundos). Salen rellenas con lo del JSON y puedes cambiar cada una por separado. **Se guardan solos** en la rutina al salir del campo y al pulsar Siguiente, Anterior o Terminar: la próxima vez cada serie empieza con el último valor que le pusiste, sin pasar por Ajustar. Se guardan aunque luego salgas sin guardar el entrenamiento.
 - **Ajustar**: cambia el número de series y aplica a las series **pendientes** solo lo que modifiques (peso, repeticiones o tiempos). Si no tocas un campo, los valores distintos de cada serie se conservan. En circuitos cambia rondas, trabajo, descanso y descanso entre rondas, y el peso de cada estación se escribe en su tarjeta. Subir pesos es decisión tuya.
@@ -101,7 +111,7 @@ Reglas:
 - **Reiniciar entrenamiento**: borra las series marcadas y empieza de cero.
 - **Salir sin guardar**: abandona la sesión sin registrarla.
 - Una rutina cuenta como **completa** solo si marcas todas las series (en circuitos, todas las rondas de todas las estaciones). En su tarjeta verás cuántas veces la has completado y sus últimas 4 fechas: ✓ verde si estaba completa, ✗ roja si no, con "esta semana", "hace 1 semana", etc.
-- **Historial** y **Progreso** (gráfica del peso por ejercicio y resumen de 8 semanas).
+- **Historial** y **Progreso** (gráfica del peso por ejercicio y resumen de 8 semanas), en la barra de pestañas de abajo.
 
 ## iPhone
 Ábrela en Safari, **Compartir → Añadir a pantalla de inicio** y usa siempre ese icono. Haz copias de seguridad de vez en cuando desde **Plan → Exportar copia**.

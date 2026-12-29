@@ -100,10 +100,50 @@ textarea{width:100%;font:14px/1.4 ui-monospace,Menlo,monospace;padding:12px;bord
 #timer .tb #tp{flex:2.4;font-size:16px;font-weight:800}
 #timer .tb #tp:disabled{opacity:.6}
 #timer[data-phase=idle]{background:var(--acc)}
+
+:root{--r1:#ff9f43;--r2:#ff5d73;--r3:#5b8cff}
+:root[data-theme=dark]{--bg:#0e1218;--card:#171d26;--ink:#eef1f5;--mut:#8b95a5;--line:#273040;--acc:#5b8cff;--accink:#0e1218;--ok:#3ecf7a;--bad:#ff7a6b;--int:#f0a04b;color-scheme:dark}
+:root[data-theme=light]{--bg:#eef0f3;--card:#fff;--ink:#121820;--mut:#667080;--line:#d5dae1;--acc:#2f6bff;--accink:#fff;--ok:#1f9d55;--bad:#c93a2e;--int:#c76a12;color-scheme:light}
+body.tb{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
+#tabs[hidden]{display:none}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--mut);font-size:11px;font-weight:700;padding:4px 0}
+#tabs button.on{color:var(--acc)}
+#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hi{margin:6px 0 2px;font-size:28px;font-weight:800;letter-spacing:-.02em}
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 4px 10px;text-align:center}
+.rc b{display:block;font-size:13px;margin-top:2px}.rc small{display:block;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.rg{width:72px;height:72px;display:block;margin:0 auto}
+.rb{fill:none;stroke:var(--line);stroke-width:7}.rf{fill:none;stroke-width:7;stroke-linecap:round;transition:stroke-dasharray .6s}
+.rv{fill:var(--ink);font:800 17px system-ui;font-variant-numeric:tabular-nums}
+.fire{font-size:12px;font-weight:800;color:var(--int)}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0 4px}
+.dy{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:4px 0;border-radius:14px}
+.dy small{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase}
+.dy .nm{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;border:2px solid var(--line)}
+.dy.ok .nm{border-color:var(--ok)}.dy.ko .nm{border-color:var(--bad)}
+.dy.sel .nm{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.dy i{font-style:normal;font-size:11px;color:var(--mut);min-height:14px;font-variant-numeric:tabular-nums}
+.dy.ok i{color:var(--ok);font-weight:700}.dy.ko i{color:var(--bad);font-weight:700}
+.sum{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin:2px 2px 10px}
+.avc{display:block!important;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 8px 10px;margin:10px 0}
+.avc svg{width:100%;max-height:210px;display:block;border-radius:10px;background:rgba(128,128,128,.10)}
+.seg{display:flex;gap:6px;margin-top:8px}
+.seg button,.seg span{flex:1;text-align:center;padding:9px 4px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font-weight:700;font-size:14px}
+.seg span{color:var(--mut)}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.now .avc{background:transparent;border:0;padding:0;margin:8px 0}
+.cfg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.cfg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.cfg label.w{grid-column:1/-1}
+.cfg input{font:700 18px system-ui;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);width:100%;min-width:0}
+.cfg select{margin:0}
 </style>
 </head>
 <body>
 <main id="app"></main>
+<nav id="tabs" hidden></nav>
 <div id="timer" hidden><div class="tr"><div id="tl">LISTO</div><span id="tt">0:00</span></div><div class="tb"><button id="tp" data-act="tplay">▶︎ Iniciar</button><button id="t15b" data-act="t15">+15 s</button><button id="tskb" data-act="tskip">Saltar</button><button id="tstb" data-act="tstop">Parar</button></div></div>
 <input type="file" id="imp" accept=".json,application/json" hidden>
 <script>
@@ -130,6 +170,392 @@ let cur = LS.get('gym.cur', null);               // entrenamiento en curso
 if (cur && !Array.isArray(cur.exercises)) cur = null;
 let view = 'home', exIdx = 0, editing = false, statEx = '';
 const saveCur = () => LS.set('gym.cur', cur), savePlan = () => LS.set('gym.plan', plan), saveHist = () => LS.set('gym.hist', hist);
+
+/*AV-START*/
+/* ===== Avatares: figura de perfil que alterna entre posición inicial y final ===== */
+const AV = (() => {
+  const Lm = { torso: 60, thigh: 46, shin: 46, up: 33, fore: 31, foot: 15, neck: 17, head: 12 };
+  const C = { top: '#4d8dff', topF: '#3a6fd0', leg: '#5b6478', legF: '#444c5e', skin: '#f0c09a', hair: '#3a2a22', shoe: '#e8ecf3', eq: '#9aa3b2', eqD: '#626b7a', eqL: '#c4cad5', pad: '#6e7788' };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const lerp2 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+  const f1 = n => Math.round(n * 10) / 10;
+  const pt = p => f1(p[0]) + ',' + f1(p[1]);
+  function ik(r, p, l1, l2, bend) {
+    const dx = p[0] - r[0], dy = p[1] - r[1], d = Math.hypot(dx, dy) || 1e-6;
+    const dd = Math.min(l1 + l2 - .5, Math.max(Math.abs(l1 - l2) + .5, d));
+    const ux = dx / d, uy = dy / d, a = (l1 * l1 - l2 * l2 + dd * dd) / (2 * dd), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+    const mx = r[0] + ux * a, my = r[1] + uy * a, c1 = [mx - uy * h, my + ux * h], c2 = [mx + uy * h, my - ux * h];
+    const first = { f: c1[0] > c2[0], b: c1[0] < c2[0], d: c1[1] > c2[1], u: c1[1] < c2[1] }[bend || 'f'];
+    return { mid: first ? c1 : c2, end: [r[0] + ux * dd, r[1] + uy * dd] };
+  }
+  const dir = (a, len) => [Math.sin(a * Math.PI / 180) * len, Math.cos(a * Math.PI / 180) * len];      // 0 = abajo, 90 = adelante
+  const up = (a, len) => [Math.sin(a * Math.PI / 180) * len, -Math.cos(a * Math.PI / 180) * len];      // 0 = arriba, 90 = adelante
+  const ST = { hip: [120, 96], t: 0, h: 0, an: [128, 188], af: [112, 188], wn: { s: [3, 62] }, wf: { s: [-3, 62] }, kn: 'f', kf: 'f', en: 'd', ef: 'd', fn: 90, ff: 90 };
+  const mk = o => ({ ...ST, ...o });
+  // resuelve la pose en coordenadas absolutas
+  function resolve(p) {
+    const sh = p.sh || [p.hip[0] + up(p.t, Lm.torso)[0], p.hip[1] + up(p.t, Lm.torso)[1]];
+    const ab = (v, ref) => Array.isArray(v) ? v : [ref[0] + (v.s || v.h)[0], ref[1] + (v.s || v.h)[1]];
+    return { hip: p.hip, sh, t: p.t, h: p.h || 0, an: ab(p.an, p.hip), af: ab(p.af, p.hip), wn: ab(p.wn, sh), wf: ab(p.wf, sh), kn: p.kn, kf: p.kf, en: p.en, ef: p.ef, fn: p.fn, ff: p.ff, kneeN: p.kneeN, kneeF: p.kneeF };
+  }
+  function mix(A, B, t) {
+    const a = resolve(A), b = resolve(B);
+    const o = { hip: lerp2(a.hip, b.hip, t), sh: lerp2(a.sh, b.sh, t), t: lerp(a.t, b.t, t), h: lerp(a.h, b.h, t), an: lerp2(a.an, b.an, t), af: lerp2(a.af, b.af, t), wn: lerp2(a.wn, b.wn, t), wf: lerp2(a.wf, b.wf, t), fn: lerp(a.fn, b.fn, t), ff: lerp(a.ff, b.ff, t), kn: a.kn, kf: a.kf, en: a.en, ef: a.ef };
+    return o;
+  }
+  function joints(o) {
+    const ln = ik(o.hip, o.an, Lm.thigh, Lm.shin, o.kn), lf = ik(o.hip, o.af, Lm.thigh, Lm.shin, o.kf);
+    const an = ik(o.sh, o.wn, Lm.up, Lm.fore, o.en), af = ik(o.sh, o.wf, Lm.up, Lm.fore, o.ef);
+    const hd = up(o.t + o.h, Lm.neck + 2), head = [o.sh[0] + hd[0], o.sh[1] + hd[1]];
+    const toe = (e, f) => { const d = dir(f, Lm.foot); return [e[0] + d[0], e[1] + d[1]]; };
+    return { hip: o.hip, sh: o.sh, head, ln: { k: ln.mid, a: ln.end, toe: toe(ln.end, o.fn) }, lf: { k: lf.mid, a: lf.end, toe: toe(lf.end, o.ff) }, an: { e: an.mid, w: an.end }, af: { e: af.mid, w: af.end }, t: o.t };
+  }
+  const line = (pts, col, w) => `<polyline points="${pts.map(pt).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const circ = (p, r, fill, st) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${fill}"${st ? ` stroke="${st}" stroke-width="2"` : ''}/>`;
+  const rect = (x, y, w, h, fill, r = 4) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${r}" fill="${fill}"/>`;
+  const pad = (a, b, w = 12, col = C.pad) => line([a, b], col, w);
+  // dibujo de la figura (perfil, mirando a la derecha)
+  function figure(J, hold) {
+    const eye = [J.head[0] + 5, J.head[1] - 1.5];
+    let s = '';
+    s += line([J.hip, J.lf.k, J.lf.a], C.legF, 12) + line([J.lf.a, J.lf.toe], C.shoe, 7);
+    s += line([J.sh, J.af.e, J.af.w], C.topF, 9) + circ(J.af.w, 4.2, C.skin);
+    s += line([J.hip, J.sh], C.top, 22);
+    s += line([J.hip, J.ln.k, J.ln.a], C.leg, 13) + line([J.ln.a, J.ln.toe], C.shoe, 8);
+    s += circ([J.head[0] - 2.5, J.head[1] - 2], 12.5, C.hair) + circ(J.head, 11.5, C.skin) + circ(eye, 1.7, '#2b2b2b');
+    s += line([J.sh, J.an.e, J.an.w], C.top, 10) + circ(J.an.w, 4.6, C.skin);
+    return s;
+  }
+  function holdItems(J, hold) {
+    if (!hold) return '';
+    const hs = hold === 'bar' ? [J.an.w] : [J.af.w, J.an.w];
+    return hs.map(w => hold === 'db' ? circ(w, 8, C.eqL, C.eqD) + circ(w, 3, C.eqD)
+      : hold === 'bar' ? circ(w, 13, C.eqL, C.eqD) + circ(w, 4, C.eqD)
+      : hold === 'kb' ? `<path d="M${f1(w[0] - 5)} ${f1(w[1] - 3)} q5 -12 10 0" fill="none" stroke="${C.eqD}" stroke-width="3"/>` + circ([w[0], w[1] + 5], 9, C.eqL, C.eqD)
+      : hold === 'ball' ? '' : '').join('');
+  }
+  const floor = (y = 190) => `<rect x="0" y="${y}" width="260" height="${210 - y}" fill="rgba(128,128,128,.22)"/>`;
+  const reg = {};
+  const def = (id, label, variants) => { reg[id] = { label, v: variants }; };
+  function render(id, eq, t) {
+    const P = reg[id]; if (!P) return '';
+    const V = P.v[eq] || P.v[Object.keys(P.v)[0]];
+    if (V.draw) return floor(190) + V.draw(t);
+    const J = joints(mix(V.A, V.B, t));
+    const sc = V.scene ? V.scene(J, t) : {};
+    const g = (sc.back || '') + figure(J) + holdItems(J, V.hold) + (sc.front || '');
+    return floor(190) + (V.dx ? `<g transform="translate(${V.dx},0)">${g}</g>` : g);
+  }
+  return { reg, def, render, mk, ST, C, Lm, line, circ, rect, pad, floor, up, dir, pt, f1, lerp2, joints, mix };
+})();
+
+/* ===== Catálogo de ejercicios (cada uno: variantes por equipamiento, pose inicial A y final B) ===== */
+(function (AV) {
+  const { def, mk, C, line, circ, rect, up, lerp2, f1 } = AV;
+  const S = (dx, dy) => ({ s: [dx, dy] });               // relativo al hombro
+  const R = (dx, dy) => ({ h: [dx, dy] });               // relativo a la cadera
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const wall = x => rect(x - 14, -36, 14, 226, 'rgba(128,128,128,.28)', 0);
+  const bench = (x1, x2, y = 160) => rect(x1, y, x2 - x1, 9, C.pad, 4) + rect(x1 + 6, y + 9, 6, 190 - y - 9, C.eqD, 2) + rect(x2 - 12, y + 9, 6, 190 - y - 9, C.eqD, 2);
+  const seat = (hx, y = 153) => rect(hx - 26, y, 56, 10, C.pad, 4) + rect(hx - 4, y + 10, 8, 190 - y - 10, C.eqD, 2) + rect(hx - 22, 186, 44, 5, C.eqD, 2);
+  const backpad = (hx, hy, tdeg, len = 80, w = 12) => { const a = [hx - 14 * Math.cos(tdeg * Math.PI / 180) - 4, hy + 4], b = [a[0] + up(tdeg, len)[0], a[1] + up(tdeg, len)[1]]; return line([a, b], C.pad, w); };
+  const handle = p => circ(p, 5.5, C.eq, C.eqD);
+  const stack = (x, y0, y1, t = 0) => rect(x, y0, 18, y1 - y0, C.eqD, 3) + rect(x + 3, y0 + 6 + t * 10, 12, 14, C.eqL, 2);
+  const std = { hip: [120, 96], an: [126, 188], af: [112, 188] };
+  const free = (A, B, extra = {}) => ({ A, B, ...extra });
+  // helper: poner la misma pose con db y con barra
+  const withBar = (v, hold) => ({ ...v, hold });
+
+  /* ---- Sentadilla ---- */
+  const sqA = mk({ ...std, t: 2, wn: S(18, 18), wf: S(16, 20), en: 'd', ef: 'd' });
+  const sqB = mk({ hip: [90, 138], t: 38, h: -25, an: [128, 188], af: [114, 188], wn: S(16, 14), wf: S(14, 16), en: 'd', ef: 'd' });
+  const squatDb = { A: sqA, B: sqB, hold: 'db' };
+  const squatBar = { A: mk({ ...sqA, wn: S(-2, -2), wf: S(-4, -2), en: 'b', ef: 'b' }), B: mk({ ...sqB, wn: S(-2, -2), wf: S(-4, -2), en: 'b', ef: 'b' }), hold: 'bar' };
+  def('sentadilla', 'Sentadilla', {
+    db: squatDb, bar: squatBar,
+    maq: { A: mk({ ...std, t: 0, wn: S(4, -6), wf: S(2, -6), en: 'd', ef: 'd' }), B: mk({ hip: [96, 140], t: 20, an: [128, 188], af: [114, 188], wn: S(4, -6), wf: S(2, -6), en: 'd', ef: 'd' }), hold: 'h',
+      scene: (J) => ({ back: rect(176, -30, 8, 220, C.eqD, 3) + rect(190, -30, 4, 220, C.eqD, 2) + line([[J.sh[0] - 12, J.sh[1] - 4], [186, J.sh[1] - 4]], C.eq, 5) }) },
+    pc: { A: mk({ ...std, t: 0, wn: S(20, 8), wf: S(20, 8), en: 'd', ef: 'd' }), B: mk({ ...sqB, wn: S(46, 0), wf: S(44, 0), en: 'd', ef: 'd' }) }
+  });
+  /* ---- Sentadilla con press (thruster) ---- */
+  def('thruster', 'Sentadilla con press de hombros', {
+    db: { A: mk({ ...sqB, wn: S(4, -12), wf: S(2, -12), en: 'd', ef: 'd' }), B: mk({ ...std, t: 0, wn: S(3, -64), wf: S(0, -64), en: 'u', ef: 'u' }), hold: 'db' }
+  });
+  /* ---- Sentadilla a una pierna desde sentado ---- */
+  def('sentado_pierna', 'Sentadilla a una pierna desde sentado', {
+    pc: { A: mk({ hip: [100, 142], t: 8, an: [146, 188], af: [168, 150], wn: S(46, 6), wf: S(44, 8), en: 'd', ef: 'd', kf: 'u' }), B: mk({ hip: [112, 96], t: 4, an: [124, 188], af: [172, 112], wn: S(46, 6), wf: S(44, 8), en: 'd', ef: 'd', kf: 'u' }),
+      scene: () => ({ back: rect(60, 154, 50, 10, C.pad, 4) + rect(70, 164, 6, 26, C.eqD, 2) + rect(96, 164, 6, 26, C.eqD, 2) }) }
+  });
+  /* ---- Pared ---- */
+  def('pared', 'Sentadilla apoyada en la pared', {
+    pc: { A: mk({ hip: [92, 142], t: 0, an: [138, 188], af: [124, 188], wn: S(20, 26), wf: S(18, 28), en: 'd', ef: 'd' }), B: mk({ hip: [92, 142], t: 0, an: [138, 188], af: [124, 188], wn: S(30, 4), wf: S(28, 6), en: 'd', ef: 'd' }), scene: () => ({ back: wall(72) }) }
+  });
+  /* ---- Prensa ---- */
+  const lp = (hold) => ({ dx: 36,
+    A: mk({ hip: [66, 152], t: -58, h: 10, an: [108, 124], af: [98, 128], fn: 150, ff: 150, wn: R(14, -26), wf: R(12, -24), en: 'b', ef: 'b' }),
+    B: mk({ hip: [66, 152], t: -58, h: 10, an: [150, 112], af: [140, 116], fn: 150, ff: 150, wn: R(14, -26), wf: R(12, -24), en: 'b', ef: 'b' }),
+    scene: (J) => ({ back: line([[20, 120], [60, 174]], C.pad, 14) + line([[40, 188], [124, 188]], C.eqD, 6) + line([[J.ln.a[0] + 8, J.ln.a[1] - 22], [J.ln.a[0] + 14, J.ln.a[1] + 18]], C.eq, 10) + line([[J.ln.a[0] + 10, J.ln.a[1] + 18], [200, 186]], C.eqD, 4) + circ([J.hip[0] + 12, J.hip[1] - 20], 4, C.eq, C.eqD) })
+  });
+  def('prensa', 'Prensa de piernas', { maq: lp() });
+  /* ---- Zancada (mancuernas) ---- */
+  const lunge = (hold) => ({ A: mk({ ...std, t: 0, wn: S(0, 60), wf: S(-4, 60), en: 'd', ef: 'd' }), B: mk({ hip: [116, 132], t: 2, an: [162, 188], af: [74, 180], fn: 90, ff: 40, kn: 'f', kf: 'd', wn: S(0, 60), wf: S(-4, 60), en: 'd', ef: 'd' }), hold });
+  def('zancada', 'Zancada', { db: lunge('db'), pc: lunge(null) });
+  def('bulgara', 'Sentadilla búlgara', {
+    db: { A: mk({ hip: [122, 100], t: 6, an: [142, 188], af: [66, 154], fn: 90, ff: 10, kf: 'd', wn: S(0, 60), wf: S(-4, 60), en: 'd', ef: 'd' }), B: mk({ hip: [116, 134], t: 12, an: [146, 188], af: [66, 154], fn: 90, ff: 10, kf: 'd', wn: S(0, 60), wf: S(-4, 60), en: 'd', ef: 'd' }), hold: 'db', scene: () => ({ back: bench(30, 70, 156) }) },
+    pc: { A: mk({ hip: [122, 100], t: 6, an: [142, 188], af: [66, 154], fn: 90, ff: 10, kf: 'd', wn: S(20, 10), wf: S(18, 10), en: 'd', ef: 'd' }), B: mk({ hip: [116, 134], t: 12, an: [146, 188], af: [66, 154], fn: 90, ff: 10, kf: 'd', wn: S(20, 10), wf: S(18, 10), en: 'd', ef: 'd' }), scene: () => ({ back: bench(30, 70, 156) }) }
+  });
+  const step = (hold) => ({ A: mk({ hip: [124, 102], t: 8, an: [158, 156], af: [112, 188], wn: S(0, 60), wf: S(-4, 60), en: 'd', ef: 'd' }), B: mk({ hip: [158, 66], t: 2, an: [160, 156], af: [150, 112], kf: 'f', wn: S(0, 60), wf: S(-4, 60), en: 'd', ef: 'd' }), hold, scene: () => ({ back: rect(138, 156, 58, 34, C.pad, 5) }) });
+  def('stepup', 'Step-up', { db: step('kb'), pc: step(null) });
+  /* ---- Peso muerto rumano ---- */
+  const rdl = (hold) => ({ A: mk({ ...std, t: 0, wn: S(2, 62), wf: S(-2, 62), en: 'd', ef: 'd' }), B: mk({ hip: [86, 100], t: 76, h: -30, an: [128, 188], af: [114, 188], wn: S(2, 62), wf: S(-2, 62), en: 'd', ef: 'd' }), hold });
+  def('rdl', 'Peso muerto rumano', { db: rdl('db'), bar: rdl('bar') });
+  const rdl1 = (hold) => ({ A: mk({ ...std, t: 0, wn: S(2, 62), wf: S(-2, 62), en: 'd', ef: 'd' }), B: mk({ hip: [100, 98], t: 78, h: -30, an: [126, 188], af: [20, 100], kf: 'd', fn: 90, ff: 90, wn: S(2, 62), wf: S(-2, 62), en: 'd', ef: 'd' }), hold });
+  def('rdl1', 'Peso muerto rumano a una pierna', { db: rdl1('db'), pc: rdl1(null) });
+  /* ---- Glúteo ---- */
+  const ht = (hold, mach) => {
+    const mkp = (hy) => mk({ hip: [100, hy], t: -76, h: 4, sh: [44, 148], an: [152, 188], af: [140, 188], wn: R(2, -8), wf: R(0, -8), en: 'u', ef: 'u' });
+    return { A: mkp(172), B: mkp(138), hold, scene: (J) => ({ back: bench(20, 62, 156) + (mach ? line([[J.hip[0] - 4, J.hip[1] - 14], [J.hip[0] + 8, J.hip[1] - 14]], C.eq, 8) + stack(214, 130, 190) : '') }) };
+  };
+  def('hipthrust', 'Hip thrust / puente de glúteo', { db: ht('db'), bar: ht('bar'), maq: ht(null, true), pc: ht(null) });
+  def('glute1', 'Hip thrust a una pierna', { db: (() => { const v = ht('db'); const f = p => mk({ ...p, af: [150, 128], kf: 'u' }); return { ...v, A: f(v.A), B: f(v.B) }; })(), pc: (() => { const v = ht(null); const f = p => mk({ ...p, af: [150, 128], kf: 'u' }); return { ...v, A: f(v.A), B: f(v.B) }; })() });
+  def('fitball', 'Elevación de pelvis con fitball', {
+    pc: (() => { const v = ht(null); const f = (p, hy) => mk({ ...p, sh: [44, 146], an: [174, 168], af: [164, 170] }); return { A: mk({ ...v.A, an: [168, 176], af: [158, 178] }), B: mk({ ...v.B, an: [168, 176], af: [158, 178] }), scene: () => ({ back: bench(20, 62, 156) + circ([172, 166], 24, 'rgba(255,170,60,.85)') }) }; })()
+  });
+  def('ext_gluteo', 'Extensión de glúteo', {
+    pc: { A: mk({ hip: [110, 96], t: 18, an: [130, 188], af: [110, 188], wn: S(30, 30), wf: S(28, 32), en: 'd', ef: 'd' }), B: mk({ hip: [110, 96], t: 18, an: [130, 188], af: [30, 150], kf: 'd', ff: 120, fn: 90, wn: S(30, 30), wf: S(28, 32), en: 'd', ef: 'd' }) },
+    maq: { A: mk({ hip: [110, 96], t: 28, an: [130, 188], af: [114, 160], kf: 'f', wn: S(26, 12), wf: S(24, 14), en: 'd', ef: 'd' }), B: mk({ hip: [110, 96], t: 28, an: [130, 188], af: [46, 150], kf: 'd', wn: S(26, 12), wf: S(24, 14), en: 'd', ef: 'd' }), hold: 'h', scene: (J) => ({ back: rect(156, 40, 10, 150, C.pad, 4) + rect(140, 186, 60, 5, C.eqD, 2) }) }
+  });
+  /* ---- Femoral ---- */
+  def('curl_femoral', 'Curl femoral', {
+    maq: { A: mk({ hip: [84, 142], t: -8, an: [170, 146], af: [160, 148], kn: 'f', kf: 'f', fn: 120, ff: 120, wn: S(16, 20), wf: S(14, 22), en: 'd', ef: 'd' }), B: mk({ hip: [84, 142], t: -8, an: [128, 184], af: [118, 186], kn: 'f', kf: 'f', fn: 150, ff: 150, wn: S(16, 20), wf: S(14, 22), en: 'd', ef: 'd' }), hold: 'h',
+      scene: (J) => ({ back: seat(84, 153) + backpad(84, 140, -8, 84) + rect(118, 106, 34, 10, C.pad, 5) + line([[J.ln.a[0] - 10, J.ln.a[1] - 8], [J.ln.a[0] + 4, J.ln.a[1] - 12]], C.eq, 9) }) }
+  });
+  def('femoral_desliz', 'Curl femoral deslizante a una pierna', {
+    pc: { A: mk({ hip: [100, 148], t: -88, sh: [44, 178], an: [160, 184], af: [130, 126], kf: 'u', fn: 90, ff: 90, wn: S(0, 0), wf: S(0, 0) }), B: mk({ hip: [100, 148], t: -88, sh: [44, 178], an: [118, 172], af: [118, 100], kn: 'f', fn: 90, ff: 90 }) }
+  });
+  def('ext_cuad', 'Extensión de cuádriceps', {
+    maq: { A: mk({ hip: [84, 142], t: -8, an: [130, 188], af: [120, 188], kn: 'f', kf: 'f', fn: 120, ff: 120, wn: S(16, 20), wf: S(14, 22), en: 'd', ef: 'd' }), B: mk({ hip: [84, 142], t: -8, an: [172, 148], af: [162, 150], kn: 'f', kf: 'f', fn: 150, ff: 150, wn: S(16, 20), wf: S(14, 22), en: 'd', ef: 'd' }), hold: 'h',
+      scene: (J) => ({ back: seat(84, 153) + backpad(84, 140, -8, 84) + line([[J.ln.a[0] - 6, J.ln.a[1] - 10], [J.ln.a[0] + 8, J.ln.a[1] - 2]], C.eq, 9) }) }
+  });
+  /* ---- Gemelos ---- */
+  const calf = (hold, seated) => {
+    const heel = (up_) => mk({ hip: [120, 96 - up_ * 9], t: 0, an: [126, 188 - up_ * 9], af: [112, 188 - up_ * 9], fn: up_ ? 62 : 90, ff: up_ ? 62 : 90, wn: S(2, 62), wf: S(-2, 62), en: 'd', ef: 'd' });
+    return { A: heel(0), B: heel(1), hold, scene: () => ({ back: rect(96, 187, 60, 6, C.eqD, 2) }) };
+  };
+  def('gemelo', 'Elevación de gemelos', {
+    db: calf('db'), pc: calf(null),
+    maq: { A: mk({ ...std, t: 0, wn: S(4, -6), wf: S(2, -6), en: 'd', ef: 'd' }), B: mk({ hip: [120, 84], t: 0, an: [126, 176], af: [112, 176], fn: 62, ff: 62, wn: S(4, -6), wf: S(2, -6), en: 'd', ef: 'd' }), hold: 'h', scene: (J) => ({ back: rect(176, -30, 8, 220, C.eqD, 3) + line([[J.sh[0] - 14, J.sh[1] - 6], [J.sh[0] + 10, J.sh[1] - 6]], C.pad, 10) }) }
+  });
+  const sol = (hold) => ({ A: mk({ hip: [92, 142], t: 0, an: [138, 188], af: [124, 188], fn: 90, ff: 90, wn: S(24, 28), wf: S(22, 30), en: 'd', ef: 'd' }), B: mk({ hip: [92, 142], t: 0, an: [138, 180], af: [124, 180], fn: 62, ff: 62, wn: S(24, 28), wf: S(22, 30), en: 'd', ef: 'd' }), hold, scene: (J) => ({ back: seat(92, 153) + (hold === 'm' ? rect(J.hip[0] + 30, J.hip[1] - 22, 30, 12, C.pad, 5) : '') }) });
+  def('soleo', 'Elevación de talón sentado (sóleo)', { db: { ...sol('db'), hold: 'db' }, maq: { ...sol('m'), hold: null }, pc: sol(null) });
+  /* ---- Abducción / aducción (vista frontal) ---- */
+  const front = (open) => (t) => {
+    const k = lerp(open[0], open[1], t), arm = '';
+    const hx = 130, ky = 150;
+    const lk = [hx - 8 - k, ky], rk = [hx + 8 + k, ky], la = [lk[0] - 2, 188], ra = [rk[0] + 2, 188];
+    return { lk, rk, la, ra };
+  };
+  const abd = (open, label) => ({
+    A: 0, B: 1, draw: (t) => {
+      const k = lerp(open[0], open[1], t), hx = 130;
+      const lk = [hx - 10 - k, 148], rk = [hx + 10 + k, 148], la = [lk[0] - 1, 188], ra = [rk[0] + 1, 188];
+      let s = '';
+      s += rect(hx - 34, 150, 68, 10, C.pad, 4) + rect(hx - 4, 160, 8, 30, C.eqD, 2) + rect(hx - 30, 186, 60, 5, C.eqD, 2) + rect(hx - 20, 50, 40, 100, 'none');
+      s += line([[hx - 8, 140], lk, la], C.legF, 14) + line([[hx + 8, 140], rk, ra], C.leg, 14);
+      s += line([[la[0] - 6, la[1] + 1], [la[0] + 6, la[1] + 1]], C.shoe, 7) + line([[ra[0] - 6, ra[1] + 1], [ra[0] + 6, ra[1] + 1]], C.shoe, 7);
+      s += line([[hx, 138], [hx, 84]], C.top, 30);
+      s += line([[hx - 12, 86], [hx - 20, 112], [hx - 24, 134]], C.top, 9) + line([[hx + 12, 86], [hx + 20, 112], [hx + 24, 134]], C.top, 9);
+      s += circ([hx, 62], 13, C.hair) + circ([hx, 64], 12, C.skin) + circ([hx - 4, 62], 1.6, '#2b2b2b') + circ([hx + 4, 62], 1.6, '#2b2b2b');
+      s += rect(lk[0] - 18, 126, 14, 40, C.eq, 5) + rect(rk[0] + 4, 126, 14, 40, C.eq, 5);
+      return s;
+    }
+  });
+  def('abduccion', 'Abducción de cadera', { maq: abd([8, 30]), pc: (() => { const v = abd([8, 30]); return { ...v, draw: v.draw }; })() });
+  def('aduccion', 'Aducción de cadera', { maq: abd([30, 8]) });
+  def('abduccion_tumbada', 'Abducción de cadera tumbada', {
+    pc: { A: mk({ hip: [150, 160], t: -90, sh: [92, 158], an: [60, 168], af: [60, 164], kn: 'f', kf: 'f', fn: 90, ff: 90, wn: S(8, 26), wf: S(0, 0), en: 'd' }), B: mk({ hip: [150, 160], t: -90, sh: [92, 158], an: [60, 168], af: [66, 112], kn: 'f', kf: 'u', fn: 90, ff: 90, wn: S(8, 26), wf: S(0, 0), en: 'd' }) }
+  });
+  def('goma_tobillo', 'Gomas en tobillo para cadera', {
+    pc: { A: mk({ ...std, t: 0, wn: S(2, 40), wf: S(0, 40), en: 'd', ef: 'd' }), B: mk({ hip: [120, 96], t: 0, an: [126, 188], af: [168, 176], kf: 'f', wn: S(2, 40), wf: S(0, 40), en: 'd', ef: 'd' }) }
+  });
+  /* ---- Empujes ---- */
+  const bp = (hold) => ({
+    A: mk({ hip: [170, 150], t: -90, an: [206, 188], af: [196, 188], kn: 'u', kf: 'u', wn: S(0, -26), wf: S(-2, -26), en: 'd', ef: 'd' }),
+    B: mk({ hip: [170, 150], t: -90, an: [206, 188], af: [196, 188], kn: 'u', kf: 'u', wn: S(1, -62), wf: S(0, -62), en: 'u', ef: 'u' }), hold, scene: () => ({ back: bench(86, 196, 162) }) });
+  const pmq = (tilt) => ({
+    A: mk({ hip: [90, 142], t: tilt, an: [136, 188], af: [126, 188], wn: S(16, 6), wf: S(14, 8), en: 'b', ef: 'b' }), B: mk({ hip: [90, 142], t: tilt, an: [136, 188], af: [126, 188], wn: S(60 - tilt * 0.4, 6 - tilt * 0.6), wf: S(58 - tilt * 0.4, 8 - tilt * 0.6), en: 'd', ef: 'd' }), hold: 'h',
+    scene: (J) => ({ back: seat(90, 153) + backpad(90, 140, tilt - 4, 84) + stack(206, 100, 190) + line([[J.an.w[0], J.an.w[1]], [190, J.an.w[1]]], C.eq, 4) }) });
+  def('press_pecho', 'Press de pecho', { db: bp('db'), bar: bp('bar'), maq: pmq(-8) });
+  def('press_incl', 'Press de pecho inclinado', { maq: pmq(-30), db: (() => { const v = bp('db'); return v; })() });
+  def('press_hombro', 'Press de hombros', {
+    db: { A: mk({ hip: [100, 142], t: 0, an: [146, 188], af: [136, 188], wn: S(8, -22), wf: S(6, -22), en: 'd', ef: 'd' }), B: mk({ hip: [100, 142], t: 0, an: [146, 188], af: [136, 188], wn: S(4, -62), wf: S(2, -62), en: 'u', ef: 'u' }), hold: 'db', scene: () => ({ back: seat(100, 153) + backpad(100, 140, -4, 100) }) },
+    maq: { A: mk({ hip: [100, 142], t: 0, an: [146, 188], af: [136, 188], wn: S(8, -22), wf: S(6, -22), en: 'd', ef: 'd' }), B: mk({ hip: [100, 142], t: 0, an: [146, 188], af: [136, 188], wn: S(4, -62), wf: S(2, -62), en: 'u', ef: 'u' }), hold: 'h', scene: (J) => ({ back: seat(100, 153) + backpad(100, 140, -4, 100) + line([[J.an.w[0] + 10, J.an.w[1] + 4], [J.an.w[0] + 10, 150]], C.eqD, 4) + stack(190, 90, 190) }) }
+  });
+  /* ---- Tirones ---- */
+  const rowDb = (hold) => ({ A: mk({ hip: [90, 100], t: 62, h: -30, an: [126, 188], af: [112, 188], wn: S(2, 62), wf: S(0, 62), en: 'd', ef: 'd' }), B: mk({ hip: [90, 100], t: 62, h: -30, an: [126, 188], af: [112, 188], wn: S(-6, 24), wf: S(-6, 24), en: 'b', ef: 'b' }), hold });
+  def('remo', 'Remo inclinado', { db: rowDb('db'), bar: rowDb('bar') });
+  const rowM = (hold) => ({ A: mk({ hip: [86, 142], t: 0, an: [132, 188], af: [122, 188], wn: S(54, 8), wf: S(52, 10), en: 'd', ef: 'd' }), B: mk({ hip: [86, 142], t: 0, an: [132, 188], af: [122, 188], wn: S(16, 14), wf: S(14, 16), en: 'b', ef: 'b' }), hold: 'h',
+    scene: (J) => ({ back: seat(86, 153) + backpad(86, 140, 2, 84) + rect(J.an.w[0] + 8, 100, 10, 60, C.pad, 4) + line([[J.an.w[0], J.an.w[1]], [236, J.an.w[1]]], C.eq, 3) + stack(228, 70, 190) }) });
+  def('remo_maq', 'Remo sentado', { maq: rowM(), pc: rowM() });
+  def('jalon', 'Jalón al pecho', {
+    maq: { A: mk({ hip: [96, 142], t: 0, an: [142, 188], af: [132, 188], wn: S(16, -60), wf: S(14, -60), en: 'u', ef: 'u' }), B: mk({ hip: [96, 142], t: 0, an: [142, 188], af: [132, 188], wn: S(20, 4), wf: S(18, 6), en: 'd', ef: 'd' }), hold: 'h',
+      scene: (J) => ({ back: seat(96, 153) + rect(J.hip[0] + 20, J.hip[1] - 22, 40, 10, C.pad, 5) + line([[J.an.w[0], J.an.w[1]], [J.an.w[0], -36]], C.eqD, 2) + line([[J.an.w[0] - 22, J.an.w[1]], [J.an.w[0] + 22, J.an.w[1]]], C.eq, 5) }) }
+  });
+  def('pullup', 'Dominada', {
+    pc: { A: mk({ hip: [120, 146], t: 0, sh: [120, 88], an: [100, 190], af: [92, 188], kn: 'b', kf: 'b', wn: [128, 22], wf: [126, 22], en: 'b', ef: 'b' }), B: mk({ hip: [120, 108], t: 0, sh: [120, 44], an: [100, 160], af: [92, 158], kn: 'b', kf: 'b', wn: [128, 22], wf: [126, 22], en: 'b', ef: 'b' }), hold: null, scene: () => ({ back: rect(60, 18, 140, 6, C.eq, 3) + rect(56, 18, 5, 172, C.eqD, 2) + rect(200, 18, 5, 172, C.eqD, 2) }) }
+  });
+  const rear = (hold) => ({
+    A: 0, B: 1, hold, draw: (t) => {
+      const a = lerp(8, 82, t), hx = 130, sy = 80, L = 56, bend = 6;
+      const el = (sgn) => [hx + sgn * (14 + Math.sin(a * Math.PI / 180) * 30), sy + Math.cos(a * Math.PI / 180) * 30];
+      const ha = (sgn) => [hx + sgn * (14 + Math.sin(a * Math.PI / 180) * 62), sy + Math.cos(a * Math.PI / 180) * 62 - (a > 60 ? 4 : 0)];
+      let s = '';
+      s += line([[hx - 6, 140], [hx - 8, 188]], C.legF, 14) + line([[hx + 6, 140], [hx + 8, 188]], C.leg, 14) + line([[hx - 13, 189], [hx - 2, 189]], C.shoe, 7) + line([[hx + 2, 189], [hx + 13, 189]], C.shoe, 7);
+      s += line([[hx, 138], [hx, 84]], C.top, 30);
+      s += line([[hx - 14, 84], el(-1), ha(-1)], C.top, 9) + line([[hx + 14, 84], el(1), ha(1)], C.top, 9);
+      s += circ([hx, 62], 13, C.hair) + circ([hx, 64], 12, C.skin) + circ([hx - 4, 62], 1.6, '#2b2b2b') + circ([hx + 4, 62], 1.6, '#2b2b2b');
+      [ha(-1), ha(1)].forEach(p => { s += hold === 'db' ? circ(p, 8, C.eqL, C.eqD) + circ(p, 3, C.eqD) : circ(p, 6, C.skin) + circ(p, 3.2, C.eq, C.eqD); });
+      if (hold !== 'db') s = rect(hx - 40, 60, 80, 8, 'none') + s;
+      return s;
+    }
+  });
+  def('pajaros', 'Pájaros (deltoides posterior)', { db: rear('db'), maq: rear('m') });
+  def('rot_ext', 'Rotación externa de hombro', {
+    db: { A: 0, B: 1, hold: null, draw: (t) => {
+      const hx = 130, a = lerp(0, 70, t);
+      const lw = [hx - 14 + Math.sin(a * Math.PI / 180) * -32 + 32 * (1 - t) * 0, 106];
+      const pL = [hx - 14 - 32 * Math.sin(a * Math.PI / 180) + 32 * (1 - t), 112 - 28 * Math.sin(a * Math.PI / 180) * 0], pR = [hx + 14 + 32 * Math.sin(a * Math.PI / 180) - 32 * (1 - t), 112];
+      let s = '';
+      s += line([[hx - 6, 140], [hx - 8, 188]], C.legF, 14) + line([[hx + 6, 140], [hx + 8, 188]], C.leg, 14);
+      s += line([[hx, 138], [hx, 84]], C.top, 30);
+      s += line([[hx - 14, 86], [hx - 18, 118], [lw[0] + 0, 118]], C.topF, 9);
+      s += line([[hx + 14, 86], [hx + 18, 118], [hx + 18 + (-32 + 64 * t), 118 - 0]], C.top, 9);
+      s += circ([hx + 18 + (-32 + 64 * t), 118], 8, C.eqL, C.eqD);
+      s += circ([hx, 62], 13, C.hair) + circ([hx, 64], 12, C.skin) + circ([hx - 4, 62], 1.6, '#2b2b2b') + circ([hx + 4, 62], 1.6, '#2b2b2b');
+      return s; } }
+  });
+  def('curl', 'Curl de bíceps', {
+    db: { A: mk({ ...std, t: 0, wn: S(2, 62), wf: S(-2, 62), en: 'd', ef: 'd' }), B: mk({ ...std, t: 0, wn: S(26, -2), wf: S(24, 0), en: 'd', ef: 'd' }), hold: 'db' },
+    bar: { A: mk({ ...std, t: 0, wn: S(2, 62), wf: S(-2, 62), en: 'd', ef: 'd' }), B: mk({ ...std, t: 0, wn: S(26, -2), wf: S(24, 0), en: 'd', ef: 'd' }), hold: 'bar' },
+    maq: { A: mk({ hip: [90, 142], t: -6, an: [136, 188], af: [126, 188], wn: S(48, 38), wf: S(46, 40), en: 'd', ef: 'd' }), B: mk({ hip: [90, 142], t: -6, an: [136, 188], af: [126, 188], wn: S(24, -4), wf: S(22, -2), en: 'd', ef: 'd' }), hold: 'h', scene: (J) => ({ back: seat(90, 153) + line([[J.sh[0] + 18, J.sh[1] + 20], [J.sh[0] + 54, J.sh[1] + 50]], C.pad, 12) }) }
+  });
+  def('triceps_sobre', 'Extensión de tríceps sobre la cabeza', {
+    db: { A: mk({ hip: [100, 142], t: 0, an: [146, 188], af: [136, 188], wn: S(-10, -10), wf: S(-12, -10), en: 'u', ef: 'u' }), B: mk({ hip: [100, 142], t: 0, an: [146, 188], af: [136, 188], wn: S(2, -62), wf: S(0, -62), en: 'u', ef: 'u' }), hold: 'db', scene: () => ({ back: seat(100, 153) + backpad(100, 140, -4, 100) }) },
+    maq: { A: mk({ hip: [100, 142], t: 0, an: [146, 188], af: [136, 188], wn: S(-8, -10), wf: S(-10, -10), en: 'u', ef: 'u' }), B: mk({ hip: [100, 142], t: 0, an: [146, 188], af: [136, 188], wn: S(2, -62), wf: S(0, -62), en: 'u', ef: 'u' }), hold: 'h', scene: (J) => ({ back: seat(100, 153) + backpad(100, 140, -4, 100) + stack(190, 40, 190) }) }
+  });
+  def('triceps_polea', 'Extensión de tríceps en polea', {
+    maq: { A: mk({ ...std, t: 4, wn: S(26, 14), wf: S(24, 16), en: 'b', ef: 'b' }), B: mk({ ...std, t: 4, wn: S(14, 60), wf: S(12, 62), en: 'b', ef: 'b' }), hold: 'h', scene: (J) => ({ back: line([[J.an.w[0], J.an.w[1]], [J.an.w[0] + 8, -36]], C.eqD, 2) + stack(212, -10, 190) + rect(J.an.w[0] + 3, -40, 10, 8, C.eq, 3) }) }
+  });
+  /* ---- Cable ---- */
+  def('pallof', 'Pallof press', { maq: { A: mk({ ...std, t: 0, wn: S(22, 20), wf: S(20, 22), en: 'd', ef: 'd' }), B: mk({ ...std, t: 0, wn: S(60, 18), wf: S(58, 20), en: 'd', ef: 'd' }), hold: 'h', scene: (J) => ({ back: line([[J.an.w[0], J.an.w[1]], [226, 52]], C.eqD, 2) + stack(220, 40, 190) }) } });
+  def('facepull', 'Face pull', { maq: { A: mk({ ...std, t: 0, wn: S(62, -4), wf: S(60, -2), en: 'd', ef: 'd' }), B: mk({ ...std, t: 0, wn: S(16, -22), wf: S(14, -20), en: 'u', ef: 'u' }), hold: 'h', scene: (J) => ({ back: line([[J.an.w[0], J.an.w[1]], [226, -4]], C.eqD, 2) + stack(220, -20, 190) }) } });
+  /* ---- Core ---- */
+  const plank = (touch) => ({
+    A: mk({ hip: [118, 160], t: 0, sh: [176, 148], an: [30, 186], af: [22, 186], fn: 40, ff: 40, wn: [200, 184], wf: [198, 184], en: 'd', ef: 'd' }), B: mk({ hip: [118, 156], t: 0, sh: [176, 146], an: [30, 186], af: [22, 186], fn: 40, ff: 40, wn: [200, 184], wf: [198, 184], en: 'd', ef: 'd' }) });
+  def('plancha', 'Plancha frontal', { pc: plank() });
+  def('plancha_toque', 'Plancha con toque de hombro', {
+    pc: { A: mk({ hip: [112, 150], t: 0, sh: [172, 120], an: [30, 186], af: [22, 186], fn: 40, ff: 40, wn: [184, 184], wf: [210, 184], en: 'd', ef: 'd' }), B: mk({ hip: [112, 150], t: 0, sh: [172, 120], an: [30, 186], af: [22, 186], fn: 40, ff: 40, wn: [184, 184], wf: [180, 118], en: 'd', ef: 'u' }) }
+  });
+  def('plancha_lateral', 'Plancha lateral', {
+    pc: { A: mk({ hip: [150, 164], t: -70, sh: [96, 140], an: [232, 184], af: [238, 184], fn: 90, ff: 90, wn: [100, 186], wf: [98, 66], en: 'd', ef: 'u' }), B: mk({ hip: [150, 150], t: -70, sh: [96, 136], an: [232, 184], af: [238, 184], fn: 90, ff: 90, wn: [100, 186], wf: [98, 64], en: 'd', ef: 'u' }) }
+  });
+  def('plancha_apoyos', 'Plancha con dos apoyos', { pc: plank() });
+  def('deadbug', 'Dead bug', {
+    pc: { A: mk({ hip: [150, 172], t: -90, sh: [90, 172], an: [190, 134], af: [214, 178], kn: 'u', kf: 'u', fn: 90, ff: 90, wn: [92, 112], wf: [32, 172], en: 'u', ef: 'b' }), B: mk({ hip: [150, 172], t: -90, sh: [90, 172], an: [214, 178], af: [190, 134], kn: 'u', kf: 'u', fn: 90, ff: 90, wn: [32, 172], wf: [92, 112], en: 'b', ef: 'u' }) }
+  });
+  def('crunch', 'Abdominal / crunch', {
+    pc: { A: mk({ hip: [150, 176], t: -86, h: 4, sh: [92, 172], an: [176, 188], af: [186, 188], kn: 'u', kf: 'u', wn: [78, 150], wf: [80, 150], en: 'u', ef: 'u' }), B: mk({ hip: [150, 176], t: -48, h: 10, sh: [102, 142], an: [176, 188], af: [186, 188], kn: 'u', kf: 'u', wn: [92, 118], wf: [94, 118], en: 'u', ef: 'u' }) },
+    maq: { A: mk({ hip: [96, 142], t: -4, an: [142, 188], af: [132, 188], wn: S(18, 16), wf: S(16, 18), en: 'd', ef: 'd' }), B: mk({ hip: [96, 142], t: 34, h: 8, an: [142, 188], af: [132, 188], wn: S(18, 16), wf: S(16, 18), en: 'd', ef: 'd' }), hold: 'h', scene: (J) => ({ back: seat(96, 153) + backpad(96, 140, -8, 90) + stack(196, 100, 190) }) }
+  });
+  def('rot_tronco', 'Rotación de tronco', {
+    maq: { A: 0, B: 1, draw: (t) => {
+      const hx = 130, sw = lerp(26, 4, t), off = lerp(0, 10, t);
+      let s = seat(hx, 153) + line([[hx - 34, 112], [hx - 34, 188]], C.eqD, 4);
+      s += line([[hx - 8, 140], [hx - 16, 150], [hx - 20, 188]], C.legF, 14) + line([[hx + 8, 140], [hx + 16, 150], [hx + 20, 188]], C.leg, 14);
+      s += line([[hx, 140], [hx, 86]], C.top, 28);
+      s += line([[hx - sw / 2, 84], [hx + sw / 2, 84]], C.topF, 12);
+      s += line([[hx - sw / 2, 88], [hx - 8, 110], [hx + 4, 112]], C.top, 8) + line([[hx + sw / 2, 88], [hx + 8, 110], [hx - 4, 112]], C.top, 8);
+      s += circ([hx + off * 0.5, 62], 13, C.hair) + circ([hx + off * 0.6, 64], 12, C.skin) + circ([hx + off + -4, 62], 1.6, '#2b2b2b') + circ([hx + off + 4, 62], 1.6, '#2b2b2b');
+      return s; }, floor: 190 }
+  });
+  def('lumbar', 'Extensión lumbar', {
+    maq: { A: mk({ hip: [96, 142], t: 34, h: -10, an: [142, 188], af: [132, 188], wn: S(12, 14), wf: S(10, 16), en: 'd', ef: 'd' }), B: mk({ hip: [96, 142], t: -12, h: 4, an: [142, 188], af: [132, 188], wn: S(12, 14), wf: S(10, 16), en: 'd', ef: 'd' }), scene: (J) => ({ back: seat(96, 153) + line([[J.hip[0] - 16, J.hip[1] - 22], [J.hip[0] - 20, J.hip[1] + 4]], C.pad, 12) + line([[J.hip[0] - 22, J.hip[1] - 4], [J.hip[0] - 16 - 8, J.hip[1] - 52]], C.pad, 8) }) },
+    pc: { dx: 30, A: mk({ hip: [70, 170], t: 86, sh: [130, 170], an: [-14, 172], af: [-20, 172], kn: 'f', kf: 'f', fn: 150, ff: 150, wn: [186, 170], wf: [184, 170], en: 'd', ef: 'd' }), B: mk({ hip: [70, 170], t: 66, sh: [128, 150], an: [-14, 150], af: [-20, 148], kn: 'f', kf: 'f', fn: 150, ff: 150, wn: [186, 140], wf: [184, 140], en: 'd', ef: 'd' }) }
+  });
+  def('snatch', 'Arrancada con mancuerna', {
+    db: { A: mk({ hip: [96, 128], t: 52, h: -20, an: [130, 188], af: [112, 188], wn: S(8, 52), wf: S(0, 52), en: 'd', ef: 'd' }), B: mk({ hip: [120, 96], t: 0, an: [126, 188], af: [112, 188], wn: S(4, -64), wf: S(0, 24), en: 'u', ef: 'd' }), hold: 'db' }
+  });
+  def('bici', 'Bicicleta estática', {
+    maq: { A: mk({ hip: [92, 98], t: 38, h: -22, an: [150, 160], af: [112, 178], kn: 'f', kf: 'f', fn: 80, ff: 80, wn: S(54, 10), wf: S(52, 12), en: 'd', ef: 'd' }), B: mk({ hip: [92, 98], t: 38, h: -22, an: [112, 178], af: [150, 160], kn: 'f', kf: 'f', fn: 80, ff: 80, wn: S(54, 10), wf: S(52, 12), en: 'd', ef: 'd' }), hold: null,
+      scene: () => ({ back: rect(66, 116, 44, 8, C.pad, 4) + line([[88, 124], [132, 170], [180, 80], [152, 80]], C.eqD, 5) + line([[132, 170], [88, 124]], C.eqD, 5) + circ([132, 168], 20, 'rgba(120,130,150,.35)') + line([[180, 80], [176, 96]], C.eqD, 5) + circ([132, 168], 4, C.eq) + rect(110, 186, 50, 5, C.eqD, 2) }) }
+  });
+  def('movilidad', 'Movilidad', {
+    pc: { A: mk({ ...std, t: 0, wn: S(2, 60), wf: S(-2, 60), en: 'd', ef: 'd' }), B: mk({ ...std, t: 0, wn: S(30, -58), wf: S(26, -60), en: 'u', ef: 'u' }) }
+  });
+  def('movilidad_cadera', 'Movilidad de cadera', {
+    pc: { A: mk({ ...std, t: 0, wn: S(8, 34), wf: S(4, 34), en: 'd', ef: 'd' }), B: mk({ hip: [120, 96], t: 0, an: [126, 188], af: [168, 134], kf: 'f', wn: S(8, 34), wf: S(4, 34), en: 'd', ef: 'd' }) }
+  });
+})(AV);
+
+/* ---- Avatares: elección de dibujo y equipamiento para cada ejercicio ---- */
+const AVEQ = { db: 'Mancuernas', bar: 'Barra', maq: 'Máquina', pc: 'Peso corporal' };
+const AVSYN = { mancuernas: 'db', mancuerna: 'db', db: 'db', barra: 'bar', bar: 'bar', maquina: 'maq', maq: 'maq', 'peso corporal': 'pc', corporal: 'pc', libre: 'pc', pc: 'pc' };
+const AVRULES = [
+  [/plancha.*lateral/, 'plancha_lateral'], [/plancha.*toque/, 'plancha_toque'], [/plancha.*dos apoyos/, 'plancha_apoyos'], [/plancha/, 'plancha'],
+  [/dead bug/, 'deadbug'], [/pallof/, 'pallof'], [/face pull/, 'facepull'], [/rotacion externa/, 'rot_ext'], [/rotacion de tronco/, 'rot_tronco'],
+  [/lumbar|superman/, 'lumbar'], [/abdominal|crunch/, 'crunch'], [/bici/, 'bici'], [/movilidad.*cadera/, 'movilidad_cadera'], [/movilidad/, 'movilidad'],
+  [/gomas? en tobillo/, 'goma_tobillo'], [/abduccion.*tumbada/, 'abduccion_tumbada'], [/abduccion/, 'abduccion'], [/aduccion/, 'aduccion'],
+  [/curl femoral.*desliz|isquios/, 'femoral_desliz'], [/curl femoral/, 'curl_femoral'], [/extension de cuadriceps/, 'ext_cuad'], [/extension de gluteo/, 'ext_gluteo'],
+  [/sentadilla.*press/, 'thruster'], [/sentadilla a una pierna/, 'sentado_pierna'], [/pared/, 'pared'], [/bulgara/, 'bulgara'], [/sentadilla/, 'sentadilla'],
+  [/prensa/, 'prensa'], [/step-?up/, 'stepup'], [/zancada/, 'zancada'], [/rumano.*(monopodal|una pierna)|monopodal.*rumano/, 'rdl1'], [/rumano/, 'rdl'],
+  [/hip thrust.*una pierna/, 'glute1'], [/fitball/, 'fitball'], [/hip thrust|puente/, 'hipthrust'],
+  [/soleo|rodilla flexionada/, 'soleo'], [/gemelo|elevacion de talon/, 'gemelo'],
+  [/press de pecho.*inclinado/, 'press_incl'], [/press de pecho|maquina sentada/, 'press_pecho'], [/press (militar|de hombros)/, 'press_hombro'],
+  [/jalon/, 'jalon'], [/pull-?up|dominada/, 'pullup'], [/remo.*(maquina|polea|discos|sentad)/, 'remo_maq'], [/remo/, 'remo'],
+  [/pajaros|pec deck/, 'pajaros'], [/curl.*biceps|biceps/, 'curl'], [/triceps.*polea/, 'triceps_polea'], [/triceps/, 'triceps_sobre'], [/arrancada/, 'snatch']
+];
+function avId(e) {
+  if (e.avatar && AV.reg[e.avatar]) return e.avatar;
+  const n = clean(e.name).replace(/\(.*?\)/g, ' ');
+  for (const [re, id] of AVRULES) if (re.test(n)) return id;
+  return null;
+}
+function avEquip(e, id) {
+  const have = Object.keys(AV.reg[id].v);
+  if (e.equip && have.includes(e.equip)) return e.equip;
+  const n = clean(e.name);
+  let g = /maquina|polea|prensa|jalon|pec deck|discos|plate/.test(n) ? 'maq' : /mancuerna|pesa|kettlebell/.test(n) ? 'db' : /barra/.test(n) ? 'bar' : null;
+  if (g === 'bar' && !have.includes('bar')) g = 'db';
+  return g && have.includes(g) ? g : ['pc', 'db', 'maq', 'bar'].find(x => have.includes(x));
+}
+function avatarBlock(e, i) {
+  const id = avId(e); if (!id) return '';
+  const eq = avEquip(e, id), have = ['db', 'bar', 'maq', 'pc'].filter(k => AV.reg[id].v[k]);
+  const seg = have.length > 1
+    ? `<div class="seg" role="group" aria-label="Equipamiento">${have.map(k => `<button data-act="equip" data-i="${i}" data-q="${k}" class="${k === eq ? 'on' : ''}" aria-pressed="${k === eq}">${AVEQ[k]}</button>`).join('')}</div>`
+    : `<div class="seg one"><span>${AVEQ[eq]}</span></div>`;
+  return `<div class="avc"><svg id="avsvg" data-av="${id}" data-eq="${eq}" viewBox="0 -36 260 236" role="img" aria-label="${esc(AV.reg[id].label + ' · ' + AVEQ[eq])}"></svg>${seg}</div>`;
+}
+let avTimer = null;
+function avStart() {
+  clearInterval(avTimer); avTimer = null;
+  const s = $('#avsvg'); if (!s) return;
+  const id = s.dataset.av, eq = s.dataset.eq;
+  if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) { s.innerHTML = AV.render(id, eq, 0); return; }
+  const t0 = Date.now(), ease = k => k * k * (3 - 2 * k);
+  const step = () => {
+    const el = $('#avsvg'); if (!el) { clearInterval(avTimer); avTimer = null; return; }
+    const p = ((Date.now() - t0) / 2800) % 1, k = p < .5 ? p * 2 : 2 - p * 2;   // ida y vuelta, con pausa en cada extremo
+    el.innerHTML = AV.render(id, eq, ease(Math.max(0, Math.min(1, (k - .12) / .76))));
+  };
+  step(); avTimer = setInterval(step, 60);
+}
+function persistEquip(e) {
+  const rt = plan.routines.find(x => x.id === cur.routineId); if (!rt) return;
+  const d = [...rt.exercises, ...(rt.warmup || [])].find(x => x.name === e.name);
+  if (d) { d.equip = e.equip; savePlan(); }
+}
+/*AV-END*/
 
 const TEMPLATE = { routines: [
   { id: 'pierna-fuerza', name: 'Pierna (fuerza)', type: 'fuerza', zona: 'pierna', minutes: 45, exercises: [
@@ -175,19 +601,22 @@ function normalize(d) {   // acepta {routines:[...]} y, por compatibilidad, el f
       if (lens.length) sv = Array.from({ length: sets }, (_, k) => { const o = {}; Object.keys(arrs).forEach(f => { o[f] = val(f, arrs[f][k]); }); return o; });
       else if (Array.isArray(e.sv)) sv = e.sv.slice(0, sets).map(o => { const c = {}; ['reps', 'weight', 'time'].forEach(f => { if (o && num(o[f]) != null) c[f] = num(o[f]); }); return c; });
       const svt = sv ? { sv } : {};
+      const avx = {};   // dibujo y equipamiento opcionales
+      if (e.avatar) avx.avatar = String(e.avatar).trim();
+      if (e.equip != null && e.equip !== '') { const q = AVSYN[clean(e.equip)]; if (!q) throw new Error(where + ': "equip" debe ser "mancuernas", "barra", "maquina" o "peso corporal".'); avx.equip = q; }
       const note = e.note ? { note: String(e.note) } : {}, w = arrs.weight ? val('weight', arrs.weight[0]) : num(e.weight), wt = w != null ? { weight: w } : {};
       const tm = e.time != null ? (arrs.time ? arrs.time[0] : e.time) : (e.reps == null && wk > 0 ? wk : null);
       if (tm != null) {   // por tiempo: actividad (time) y descanso (rest), en segundos
         const t = num(tm);
         if (!(t > 0)) throw new Error(where + ': "time" debe ser un número de segundos.');
-        return { name: String(e.name), sets, time: t, rest: Math.max(0, num(e.rest != null ? e.rest : dr) || 0), ...wt, ...svt, ...note };
+        return { name: String(e.name), sets, time: t, rest: Math.max(0, num(e.rest != null ? e.rest : dr) || 0), ...wt, ...svt, ...avx, ...note };
       }
       if (arrs.reps) {
         const rs = sv.map(o => o.reps), same = rs.every(x => x === rs[0]);
-        return { name: String(e.name), sets, reps: same ? rs[0] : rs.join('-'), ...wt, ...svt, ...note };
+        return { name: String(e.name), sets, reps: same ? rs[0] : rs.join('-'), ...wt, ...svt, ...avx, ...note };
       }
       if (e.reps == null || !/^\d+(-\d+)*$/.test(String(e.reps).trim())) throw new Error(where + ': falta "reps" (por ejemplo 10 u "8-12") o "time".');
-      return { name: String(e.name), sets, reps: typeof e.reps === 'number' ? e.reps : String(e.reps).trim(), ...wt, ...svt, ...note };
+      return { name: String(e.name), sets, reps: typeof e.reps === 'number' ? e.reps : String(e.reps).trim(), ...wt, ...svt, ...avx, ...note };
     };
     const exercises = r.exercises.map((e, j) => norm(e, label + ', ejercicio ' + (j + 1)));
     const warm = Array.isArray(r.warmup) ? r.warmup.map((e, j) => {
@@ -248,7 +677,7 @@ function stats(rid) {
   return { count: hs.filter(h => h.complete).length, last: hs.slice(-4).reverse() };
 }
 function mkEx(e, n) {   // ejercicio por tiempo con n series (o rondas)
-  return { name: e.name, note: e.note || '', mode: 'time', hasW: e.weight != null, time: e.time, rest: e.rest || 0, pw: e.weight,
+  return { name: e.name, equip: e.equip, avatar: e.avatar, note: e.note || '', mode: 'time', hasW: e.weight != null, time: e.time, rest: e.rest || 0, pw: e.weight,
     sets: Array.from({ length: n }, () => ({ weight: e.weight, time: e.time, done: false })) };
 }
 function startWorkout(r) {
@@ -263,7 +692,7 @@ function startWorkout(r) {
       exercises: r.exercises.map(e => {
         const t = e.time != null;
         return {
-          name: e.name, note: e.note || '', mode: t ? 'time' : 'reps', hasW: e.weight != null,
+          name: e.name, equip: e.equip, avatar: e.avatar, note: e.note || '', mode: t ? 'time' : 'reps', hasW: e.weight != null,
           reps: t ? undefined : e.reps, time: t ? e.time : undefined, rest: t ? e.rest || 0 : 0, pw: e.weight,
           sets: Array.from({ length: e.sets }, (_, k) => {   // valores propios de cada serie (los últimos usados), o los del JSON
             const v = (e.sv && e.sv[k]) || {};
@@ -349,7 +778,7 @@ function finish() {
   if (!cur.circuit) cur.exercises.forEach((_, i) => persistEx(i));
   if (cur.exercises.some(e => e.sets.some(s => !s.done)) && !confirm('Hay series sin marcar. ¿Terminar igualmente?')) return;
   hist.push({ ...cur, end: Date.now(), complete: cur.exercises.every(e => e.sets.every(s => s.done)) }); saveHist();
-  cur = null; saveCur(); stopT(); editing = false; view = 'hist'; draw();
+  cur = null; saveCur(); stopT(); editing = false; selDay = null; view = 'home'; draw();
 }
 
 /* ---------- temporizador único (play/pausa común) para series por tiempo y circuitos ---------- */
@@ -466,16 +895,57 @@ function routineCard(r) {
   return `<button class="card" data-act="start" data-id="${esc(r.id)}"><b>${esc(r.name)}</b>
     <span>${tag(r)} ${sizeText(r)}${r.minutes ? ' · ~' + r.minutes + ' min' : ''} · completada ${st.count} ${st.count === 1 ? 'vez' : 'veces'}</span>${dates}</button>`;
 }
+const dkey = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const minsOf = h => h.end ? Math.min(240, Math.max(1, Math.round((h.end - h.start) / 60000))) : 0;
+const cfgGet = () => ({ name: String(LS.get('gym.name', '') || ''), goals: { day: 45, week: 150, sessions: 3, ...LS.get('gym.goals', {}) }, theme: LS.get('gym.theme', 'dark') });
+let selDay = null;
+function ring(p, col, v) {
+  const r = 26, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, p));
+  return `<svg viewBox="0 0 72 72" class="rg" role="img" aria-label="${Math.round(f * 100)} %"><circle cx="36" cy="36" r="${r}" class="rb"/>` +
+    `<circle cx="36" cy="36" r="${r}" class="rf" style="stroke:${col};stroke-dasharray:${(f * c).toFixed(1)} ${c.toFixed(1)};${f ? '' : 'opacity:0'}" transform="rotate(-90 36 36)"/><text x="36" y="42" text-anchor="middle" class="rv">${v}</text></svg>`;
+}
 function home() {
+  const { name, goals } = cfgGet(), now = Date.now(), tk = dkey(now), wk0 = weekStart(now).getTime();
+  const sum = a => a.reduce((x, h) => x + minsOf(h), 0);
+  const mDay = sum(hist.filter(h => dkey(h.start) === tk)), mWeek = sum(hist.filter(h => h.start >= wk0));
+  const okWeek = n => hist.filter(h => h.complete && weeksAgo(h.start) === n).length;
+  let streak = 0, n = okWeek(0) >= goals.sessions ? 0 : 1;
+  while (n < 520 && okWeek(n) >= goals.sessions) { streak++; n++; }
+  const sWeek = okWeek(0);
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(now); d.setDate(d.getDate() - 6 + i); const k = dkey(d), hs = hist.filter(h => dkey(h.start) === k); return { d, k, hs, m: sum(hs), st: !hs.length ? '' : hs.some(h => h.complete) ? 'ok' : 'ko' }; });
+  if (!days.some(x => x.k === selDay)) selDay = tk;
+  const strip = days.map(x => `<button class="dy ${x.st} ${x.k === selDay ? 'sel' : ''}" data-act="day" data-d="${x.k}" aria-label="${x.d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}"><small>${x.d.toLocaleDateString('es-ES', { weekday: 'narrow' })}</small><span class="nm">${x.d.getDate()}</span><i>${x.m ? x.m + "'" : ''}</i></button>`).join('');
+  const sel = days.find(x => x.k === selDay), hm = t => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const detail = sel.hs.length ? sel.hs.map(h => {
+    const tot = h.exercises.reduce((a, e) => a + e.sets.length, 0), dn = h.exercises.reduce((a, e) => a + e.sets.filter(q => q.done).length, 0);
+    return `<div class="hw"><div class="top"><b>${esc(h.name)}<span class="st ${h.complete ? 'ok' : 'ko'}">${h.complete ? '✓ completa' : '✗ incompleta'}</span></b><span class="mut">${hm(h.start)}</span></div><p class="mut">${minsOf(h)} min · ${dn}/${tot} series</p></div>`;
+  }).join('') : `<div class="hw"><p class="mut" style="margin:0">${selDay === tk ? 'Hoy todavía no has entrenado.' : 'Sin actividad este día.'}</p></div>`;
+  const w7 = days.reduce((a, x) => a + x.m, 0), s7 = days.reduce((a, x) => a + x.hs.length, 0);
+  const fecha = new Date(now).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `<h1 class="hi">Hola${name ? ', ' + esc(name) : ''}</h1><div class="mut">${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</div>
+    <div class="rings">
+      <div class="rc">${ring(mDay / goals.day, 'var(--r1)', mDay)}<b>Hoy</b><small>${mDay} / ${goals.day} min</small></div>
+      <div class="rc">${ring(mWeek / goals.week, 'var(--r2)', mWeek)}<b>Semana</b><small>${mWeek} / ${goals.week} min</small></div>
+      <div class="rc">${ring(sWeek / goals.sessions, 'var(--r3)', sWeek)}<b>Sesiones</b><small>${sWeek} / ${goals.sessions}${streak ? ` <span class="fire">🔥${streak}</span>` : ''}</small></div>
+    </div>
+    ${cur ? `<button class="card cont" data-act="resume"><b>Continuar entrenamiento</b><span>${esc(cur.name)}</span></button>` : ''}
+    <h3 style="margin-top:6px">Última semana</h3>
+    <div class="strip">${strip}</div>
+    <div class="sum"><span>${w7} min en 7 días</span><span>${s7} ${s7 === 1 ? 'sesión' : 'sesiones'}</span></div>
+    ${detail}
+    <button class="btn p big" data-act="tab" data-v="routines">Elegir entrenamiento</button>`;
+}
+function routinesView() {
   const order = r => typeOf(r) === 'fuerza' ? 0 : 1;
   const groups = ['pierna', 'tronco', 'completo', ''].map(z => ({ z, rs: plan.routines.filter(r => (r.zona || '') === z).sort((a, b) => order(a) - order(b)) })).filter(g => g.rs.length);
   const heads = groups.length > 1 || (groups.length === 1 && groups[0].z !== '');
   const cards = groups.map(g => (heads ? `<h3>${ZN[g.z]}</h3>` : '') + g.rs.map(routineCard).join('')).join('')
     || '<div class="hw"><b>Aún no hay rutinas</b><p class="mut">Carga tu plan en JSON desde "Plan". Allí tienes también una plantilla con el formato.</p></div>';
-  return '<h1>Gimnasio</h1>' +
-    (cur ? `<button class="card cont" data-act="resume"><b>Continuar entrenamiento</b><span>${esc(cur.name)}</span></button>` : '') + cards +
-    '<div class="nav"><button class="btn" data-act="hist">Historial</button><button class="btn" data-act="stats">Progreso</button><button class="btn" data-act="plan">Plan</button></div>';
+  return '<h1>Rutinas</h1>' + (cur ? `<button class="card cont" data-act="resume"><b>Continuar entrenamiento</b><span>${esc(cur.name)}</span></button>` : '') + cards;
 }
+const TABS = [['home', 'Inicio', '<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'], ['routines', 'Rutinas', '<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>'],
+  ['stats', 'Progreso', '<path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/>'], ['hist', 'Historial', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'], ['plan', 'Plan', '<path d="M6 3h9l4 4v14H6zM14 3v5h5"/>']];
+const tabsHtml = () => TABS.map(([v, l, p]) => `<button data-act="tab" data-v="${v}" class="${v === view ? 'on' : ''}" ${v === view ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</button>`).join('');
 function editorHtml(e) {
   const t = e.mode === 'time';
   return `<div class="ed"><label>Series<input id="ed-sets" inputmode="numeric" value="${e.sets.length}"></label>` +
@@ -500,14 +970,14 @@ function circuitView() {
   const anyDone = ex.some(e => e.sets.some(s => s.done));
   const lab = s => (s.ei < w ? 'Calentamiento' : 'Ronda ' + (s.si + 1) + '/' + c.rounds).toUpperCase();
   const desc = s => ex[s.ei].name + (ex[s.ei].hasW ? ' · ' + ex[s.ei].pw + ' kg' : '');
-  let head, title, sub = '', note = '', after = '', cls = '';
+  let head, title, sub = '', note = '', after = '', cls = '', avEi = -1;
   if (live && live.phase === 'work') {
     const s = live.steps[live.idx], e = ex[s.ei];
-    head = 'TRABAJO · ' + lab(s); title = e.name; sub = (e.hasW ? e.pw + ' kg · ' : '') + s.secs + ' s'; note = e.note; cls = 'w';
+    avEi = s.ei; head = 'TRABAJO · ' + lab(s); title = e.name; sub = (e.hasW ? e.pw + ' kg · ' : '') + s.secs + ' s'; note = e.note; cls = 'w';
     after = pend ? 'Después: ' + desc(pend) : 'Es el último intervalo';
   } else if (pend) {
     const e = ex[pend.ei];
-    head = (live ? (live.phase === 'rest' ? 'DESCANSO' : 'PREPARADOS') : anyDone ? 'CONTINUAR' : 'LISTO') + ' · ' + lab(pend);
+    avEi = pend.ei; head = (live ? (live.phase === 'rest' ? 'DESCANSO' : 'PREPARADOS') : anyDone ? 'CONTINUAR' : 'LISTO') + ' · ' + lab(pend);
     title = (live ? 'Siguiente: ' : '') + e.name; sub = (e.hasW ? e.pw + ' kg · ' : '') + pend.secs + ' s'; note = e.note;
     cls = live ? (live.phase === 'rest' ? 'r' : 'p') : '';
     after = live ? '' : 'Pulsa ' + (anyDone ? 'Continuar' : 'Iniciar') + ' en la barra de abajo.';
@@ -519,7 +989,7 @@ function circuitView() {
     <div class="chips">${e.sets.map((s, k) => `<button class="chip ${s.done ? 'done' : ''} ${live && live.phase === 'work' && live.ei === i && live.si === k ? 'run' : ''}" data-act="cchk" data-e="${i}" data-i="${k}">${i >= w ? 'R' + (k + 1) : k + 1}${s.done ? ' ✓' : ''}</button>`).join('')}</div></div>`;
   return `<div class="top"><span class="mut">${esc(cur.name)} · ${c.rounds} rondas × ${stn.length} estaciones</span></div>
     <div class="dots">${dots}</div>
-    <div class="now ${cls}"><small>${head}</small><h2>${esc(title)}</h2>${sub ? `<div class="tgt">${esc(sub)}</div>` : ''}${note ? `<p class="note">${esc(note)}</p>` : ''}${after ? `<p class="mut">${esc(after)}</p>` : ''}</div>
+    <div class="now ${cls}"><small>${head}</small><h2>${esc(title)}</h2>${avEi >= 0 ? avatarBlock(ex[avEi], avEi) : ''}${sub ? `<div class="tgt">${esc(sub)}</div>` : ''}${note ? `<p class="note">${esc(note)}</p>` : ''}${after ? `<p class="mut">${esc(after)}</p>` : ''}</div>
     ${editing ? circuitEditor() : ''}
     ${w ? '<h3>Calentamiento</h3>' + ex.slice(0, w).map((e, i) => card(e, i)).join('') : ''}
     <div class="top"><h3 style="margin:18px 0 0">Circuito</h3><button class="btn s" data-act="edit">Ajustar</button></div>
@@ -540,6 +1010,7 @@ function workout() {
   const target = e.sets.length + ' × ' + (t ? rg(vals('time'), e.time) + ' s' + (e.rest ? ' · descanso ' + e.rest + ' s' : '') : e.reps) + (e.hasW ? ' · ' + rg(vals('weight'), e.pw) + ' kg' : '');
   return `<div class="top"><span class="mut">${esc(cur.name)} · ${exIdx + 1}/${n}</span></div>
     <div class="dots">${dots}</div><h2>${esc(e.name)}</h2>
+    ${avatarBlock(e, exIdx)}
     <div class="top"><div class="tgt">${esc(target)}</div><button class="btn s" data-act="edit">Ajustar</button></div>
     ${editing ? editorHtml(e) : ''}
     ${e.note ? `<p class="note">${esc(e.note)}</p>` : ''}${lt ? `<p class="mut">Última vez, ${esc(lt)}</p>` : ''}
@@ -560,7 +1031,7 @@ function histView() {
       <p class="mut">${mins} min · ${Math.round(vol(w))} kg de volumen</p><p>${lines}</p>
       <button class="link" style="color:var(--bad);padding-bottom:0" data-act="del" data-t="${w.start}">Borrar</button></div>`;
   }).join('') || '<p class="mut">Aún no hay entrenamientos. Termina uno y aparecerá aquí.</p>';
-  return `<div class="top"><button class="link" data-act="home">‹ Inicio</button></div><h1>Historial</h1>${items}`;
+  return `<h1>Historial</h1>${items}`;
 }
 function statsView() {
   const names = [...new Set(hist.flatMap(h => h.exercises.filter(e => e.sets.some(s => s.done && s.weight != null)).map(e => e.name)))];
@@ -590,27 +1061,39 @@ function statsView() {
     return `<div class="wk"><div><b>${n === 0 ? 'Esta semana' : n === 1 ? 'Hace 1 semana' : 'Hace ' + n + ' semanas'}</b>
       <span class="${o.s ? '' : 'mut'}">${o.s} entren. · ${o.c} completos · ${Math.round(o.v)} kg</span></div><div class="bar"><i style="width:${o.v / maxV * 100}%"></i></div></div>`;
   }).join('');
-  return `<div class="top"><button class="link" data-act="home">‹ Inicio</button></div><h1>Progreso</h1>
+  return `<h1>Progreso</h1>
     ${names.length ? `<select id="exsel" aria-label="Ejercicio">${names.map(n => `<option ${n === statEx ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}
     ${chart}<h3>Últimas 8 semanas</h3>${weeks}`;
 }
+function cfgHtml() {
+  const c = cfgGet(), g = c.goals;
+  return `<div class="cfg"><label class="w">Tu nombre (opcional)<input id="cfg-name" value="${esc(c.name)}" maxlength="20" autocomplete="off"></label>
+    <label>Min. al día<input id="cfg-day" inputmode="numeric" value="${g.day}"></label><label>Min. a la semana<input id="cfg-week" inputmode="numeric" value="${g.week}"></label><label>Sesiones / semana<input id="cfg-ses" inputmode="numeric" value="${g.sessions}"></label>
+    <label class="w">Tema<select id="cfg-theme"><option value="dark" ${c.theme === 'dark' ? 'selected' : ''}>Oscuro</option><option value="light" ${c.theme === 'light' ? 'selected' : ''}>Claro</option><option value="auto" ${c.theme === 'auto' ? 'selected' : ''}>Automático (el del móvil)</option></select></label>
+    <button class="btn p" style="grid-column:1/-1" data-act="savecfg">Guardar</button></div>`;
+}
+function applyTheme() { const el = document.documentElement, t = cfgGet().theme; if (!el) return; if (t === 'dark' || t === 'light') el.dataset.theme = t; else delete el.dataset.theme; }
 function planView() {
   const list = plan.routines.map(r => `<div class="hw"><div class="top"><b>${esc(r.name)}</b><button class="btn s d" data-act="delr" data-id="${esc(r.id)}">Borrar</button></div>
     <p class="mut">${tag(r)} ${sizeText(r)} · ${ZN[r.zona || '']}</p></div>`).join('') || '<p class="mut">No hay rutinas cargadas.</p>';
-  return `<div class="top"><button class="link" data-act="home">‹ Inicio</button></div><h1>Plan</h1><div id="flash"></div>
+  return `<h1>Plan</h1><div id="flash"></div>
     <h3>Cargar rutinas</h3>
     <textarea id="paste" rows="7" placeholder="Pega aquí tu JSON"></textarea>
     <div class="nav"><button class="btn p" data-act="paste">Cargar texto</button><button class="btn" data-act="file">Elegir archivo</button></div>
     <div class="nav"><button class="btn" data-act="tpl">Ver plantilla del formato</button></div>
     <p class="mut">Si una rutina tiene el mismo id que otra ya cargada, la sustituye.</p>
     <h3>Rutinas cargadas</h3>${list}
+    <h3>Perfil y objetivos</h3>${cfgHtml()}
     <h3>Copia de seguridad</h3><p class="mut">Guarda rutinas e historial en un archivo. Para recuperarlos, cárgalo con "Elegir archivo".</p>
     <div class="nav"><button class="btn" data-act="export">Exportar copia</button></div>`;
 }
 function draw(keep) {
-  $('#app').innerHTML = view === 'workout' && cur ? (cur.circuit ? circuitView() : workout()) : view === 'hist' ? histView() : view === 'stats' ? statsView() : view === 'plan' ? planView() : home();
+  const inW = view === 'workout' && cur;
+  $('#app').innerHTML = inW ? (cur.circuit ? circuitView() : workout()) : view === 'hist' ? histView() : view === 'stats' ? statsView() : view === 'plan' ? planView() : view === 'routines' ? routinesView() : home();
+  const tb = $('#tabs'); if (tb) { tb.hidden = !!inW; if (!inW) tb.innerHTML = tabsHtml(); }
+  if (document.body) document.body.className = inW ? 'wk' : 'tb';
   if (!keep) window.scrollTo(0, 0);
-  bar();
+  avStart(); bar();
 }
 
 /* ---------- eventos ---------- */
@@ -650,6 +1133,14 @@ document.addEventListener('click', ev => {
   }
   else if (a === 'cancel') { if (confirm('¿Salir sin guardar este entrenamiento?')) { cur = null; saveCur(); stopT(); editing = false; go('home'); } }
   else if (a === 'hist' || a === 'stats' || a === 'plan' || a === 'home') go(a);
+  else if (a === 'tab') go(b.dataset.v);
+  else if (a === 'day') { selDay = b.dataset.d; draw(true); }
+  else if (a === 'equip') { const e = cur.exercises[+b.dataset.i]; e.equip = b.dataset.q; saveCur(); persistEquip(e); draw(true); }
+  else if (a === 'savecfg') {
+    const g = id => parseInt($('#' + id).value), d = g('cfg-day'), w = g('cfg-week'), q = g('cfg-ses');
+    if (!(d >= 1 && d <= 600 && w >= 1 && w <= 4000 && q >= 1 && q <= 21)) return alert('Revisa los objetivos: minutos al día (1-600), a la semana (1-4000) y sesiones (1-21).');
+    LS.set('gym.name', $('#cfg-name').value.trim().slice(0, 20)); LS.set('gym.goals', { day: d, week: w, sessions: q }); LS.set('gym.theme', $('#cfg-theme').value); applyTheme(); draw(true);
+  }
   else if (a === 'del') { if (confirm('¿Borrar este entrenamiento del historial?')) { hist = hist.filter(w => String(w.start) !== b.dataset.t); saveHist(); draw(true); } }
   else if (a === 'delr') { if (confirm('¿Borrar esta rutina? El historial se conserva.')) { plan.routines = plan.routines.filter(r => r.id !== b.dataset.id); savePlan(); draw(true); } }
   else if (a === 'paste') { const t = $('#paste').value.trim(); t ? importText(t) : flash(false, 'Pega primero el JSON en el cuadro de texto.'); }
@@ -663,6 +1154,7 @@ document.addEventListener('click', ev => {
 $('#imp').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) importText(await f.text()); ev.target.value = ''; });
 
 /* ---------- arranque ---------- */
+applyTheme();
 if (cur) { view = 'workout'; keepAwake(); }
 draw();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
