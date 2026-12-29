@@ -80,20 +80,24 @@ Tanto en circuitos como en ejercicios por tiempo hay un único botón común en 
 |---|---|
 | `name` | Nombre (obligatorio). |
 | `sets` | Series. En **fuerza** y en **warmup**. En las estaciones de intervalos no hace falta: cada estación se hace una vez por ronda. |
-| `reps` | Repeticiones: un número (`10`) o un rango (`"8-12"`). Solo en fuerza. |
-| `time` | Segundos de trabajo (ejercicio por tiempo). Si falta en un ejercicio de intervalos, se usa `work`. |
+| `reps` | Repeticiones: un número (`10`), un rango (`"8-12"`) o una **lista con un valor por serie** (`[15, 12, 10]`). Solo en fuerza. |
+| `time` | Segundos de trabajo (ejercicio por tiempo). Si falta en un ejercicio de intervalos, se usa `work`. En fuerza admite una lista por serie (`[45, 40, 35]`). |
 | `rest` | Segundos de descanso. Si falta, se usa el `rest` de la rutina. |
-| `weight` | Peso en kg (opcional, vale para repeticiones y para tiempo). |
+| `weight` | Peso en kg (opcional, vale para repeticiones y para tiempo). También admite una lista con un valor por serie (`[20, 25, 30]`). |
 | `note` | Nota que aparece bajo el nombre del ejercicio. |
 
 Reglas:
 - Un ejercicio lleva `reps` **o** `time`, no los dos.
+- Si usas listas, todas (`reps`, `weight`, `time`) deben tener el mismo número de valores y ese número son las series (`sets` es opcional; si lo pones, tiene que coincidir). Por ejemplo, `{ "name": "Remo", "reps": [15, 12, 10], "weight": [20, 25, 30] }` son 3 series con su peso y repeticiones cada una.
+- Las listas por serie solo valen en rutinas de fuerza, no en circuitos de intervalos.
 - Una rutina de `fuerza` puede llevar ejercicios por tiempo (calentamiento, planchas).
 - Una rutina de `intervalos` (estaciones y calentamiento) solo admite ejercicios por tiempo; si pones `reps`, la app te avisa.
 - Si el JSON tiene un error, la app indica la rutina y el ejercicio donde está.
 
 ## Durante el entrenamiento
-- **Ajustar**: en fuerza cambia series, repeticiones (o tiempos) y peso del ejercicio; en circuitos cambia rondas, trabajo, descanso y descanso entre rondas. Se guarda en la rutina para la próxima vez. El peso de cada estación se escribe en su tarjeta. Subir pesos es decisión tuya.
+- **Cada serie tiene sus propios valores.** En fuerza, cada fila (serie) tiene su peso y sus repeticiones (o sus segundos). Salen rellenas con lo del JSON y puedes cambiar cada una por separado. **Se guardan solos** en la rutina al salir del campo y al pulsar Siguiente, Anterior o Terminar: la próxima vez cada serie empieza con el último valor que le pusiste, sin pasar por Ajustar. Se guardan aunque luego salgas sin guardar el entrenamiento.
+- **Ajustar**: cambia el número de series y aplica a las series **pendientes** solo lo que modifiques (peso, repeticiones o tiempos). Si no tocas un campo, los valores distintos de cada serie se conservan. En circuitos cambia rondas, trabajo, descanso y descanso entre rondas, y el peso de cada estación se escribe en su tarjeta. Subir pesos es decisión tuya.
+- **Volver a cargar un JSON** con el mismo `id` sustituye la rutina y borra los valores por serie guardados. Si quieres conservarlos, exporta antes una copia: la copia también guarda los valores por serie.
 - **Reiniciar entrenamiento**: borra las series marcadas y empieza de cero.
 - **Salir sin guardar**: abandona la sesión sin registrarla.
 - Una rutina cuenta como **completa** solo si marcas todas las series (en circuitos, todas las rondas de todas las estaciones). En su tarjeta verás cuántas veces la has completado y sus últimas 4 fechas: ✓ verde si estaba completa, ✗ roja si no, con "esta semana", "hace 1 semana", etc.

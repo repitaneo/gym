@@ -135,6 +135,7 @@ const TEMPLATE = { routines: [
   { id: 'pierna-fuerza', name: 'Pierna (fuerza)', type: 'fuerza', zona: 'pierna', minutes: 45, exercises: [
     { name: 'Sentadilla', sets: 4, reps: '6-8', weight: 40, note: 'Espalda recta' },
     { name: 'Zancadas', sets: 3, reps: 10, weight: 12 },
+    { name: 'Remo en máquina', reps: [15, 12, 10], weight: [20, 25, 30], note: 'Un valor por serie' },
     { name: 'Plancha', sets: 3, time: 45, rest: 30 }] },
   { id: 'tronco-hiit', name: 'Tronco (HIIT)', type: 'intervalos', zona: 'tronco', work: 45, rest: 15, rounds: 3, minutes: 25,
     warmup: [{ name: 'Movilidad de hombros', sets: 2 }],
@@ -159,19 +160,34 @@ function normalize(d) {   // acepta {routines:[...]} y, por compatibilidad, el f
     const label = 'Rutina "' + r.name + '"';
     let type = null, zona = '';
     if (r.type != null) { type = TYPES[clean(r.type)]; if (!type) throw new Error(label + ': "type" debe ser "fuerza" o "intervalos".'); }
-    if (r.zona != null) { zona = clean(r.zona); if (!ZONAS.includes(zona)) throw new Error(label + ': "zona" debe ser "pierna", "tronco" o "completo".'); }
+    if (r.zona != null && r.zona !== '') { zona = clean(r.zona); if (!ZONAS.includes(zona)) throw new Error(label + ': "zona" debe ser "pierna", "tronco" o "completo".'); }
     const wk = num(r.work), dr = num(r.rest);   // valores por defecto de la rutina para ejercicios por tiempo
     const norm = (e, where) => {   // un ejercicio: por repeticiones o por tiempo
       if (!e || !e.name) throw new Error(where + ': falta "name".');
-      const sets = Math.max(1, parseInt(e.sets) || 1), note = e.note ? { note: String(e.note) } : {}, w = num(e.weight), wt = w != null ? { weight: w } : {};
-      const tm = e.time != null ? e.time : (e.reps == null && wk > 0 ? wk : null);
+      const arrs = {};   // listas con un valor por serie
+      ['reps', 'weight', 'time'].forEach(f => { if (Array.isArray(e[f])) { if (!e[f].length) throw new Error(where + ': "' + f + '" no puede ser una lista vacía.'); arrs[f] = e[f]; } });
+      const lens = Object.values(arrs).map(a => a.length);
+      if (lens.some(l => l !== lens[0])) throw new Error(where + ': las listas de "reps", "weight" y "time" deben tener el mismo número de valores.');
+      const sets = lens.length ? lens[0] : Math.max(1, parseInt(e.sets) || 1);
+      if (lens.length && e.sets != null && parseInt(e.sets) !== sets) throw new Error(where + ': "sets" (' + e.sets + ') no coincide con las listas (' + sets + ' valores).');
+      const val = (f, x) => { const n = num(x); if (n == null || n < 0 || (f !== 'weight' && n <= 0)) throw new Error(where + ': valor no válido en "' + f + '" (' + x + ').'); return n; };
+      let sv = null;   // valores propios de cada serie
+      if (lens.length) sv = Array.from({ length: sets }, (_, k) => { const o = {}; Object.keys(arrs).forEach(f => { o[f] = val(f, arrs[f][k]); }); return o; });
+      else if (Array.isArray(e.sv)) sv = e.sv.slice(0, sets).map(o => { const c = {}; ['reps', 'weight', 'time'].forEach(f => { if (o && num(o[f]) != null) c[f] = num(o[f]); }); return c; });
+      const svt = sv ? { sv } : {};
+      const note = e.note ? { note: String(e.note) } : {}, w = arrs.weight ? val('weight', arrs.weight[0]) : num(e.weight), wt = w != null ? { weight: w } : {};
+      const tm = e.time != null ? (arrs.time ? arrs.time[0] : e.time) : (e.reps == null && wk > 0 ? wk : null);
       if (tm != null) {   // por tiempo: actividad (time) y descanso (rest), en segundos
         const t = num(tm);
         if (!(t > 0)) throw new Error(where + ': "time" debe ser un número de segundos.');
-        return { name: String(e.name), sets, time: t, rest: Math.max(0, num(e.rest != null ? e.rest : dr) || 0), ...wt, ...note };
+        return { name: String(e.name), sets, time: t, rest: Math.max(0, num(e.rest != null ? e.rest : dr) || 0), ...wt, ...svt, ...note };
       }
-      if (e.reps == null || !/^\d+(-\d+)?$/.test(String(e.reps).trim())) throw new Error(where + ': falta "reps" (por ejemplo 10 u "8-12") o "time".');
-      return { name: String(e.name), sets, reps: typeof e.reps === 'number' ? e.reps : String(e.reps).trim(), ...wt, ...note };
+      if (arrs.reps) {
+        const rs = sv.map(o => o.reps), same = rs.every(x => x === rs[0]);
+        return { name: String(e.name), sets, reps: same ? rs[0] : rs.join('-'), ...wt, ...svt, ...note };
+      }
+      if (e.reps == null || !/^\d+(-\d+)*$/.test(String(e.reps).trim())) throw new Error(where + ': falta "reps" (por ejemplo 10 u "8-12") o "time".');
+      return { name: String(e.name), sets, reps: typeof e.reps === 'number' ? e.reps : String(e.reps).trim(), ...wt, ...svt, ...note };
     };
     const exercises = r.exercises.map((e, j) => norm(e, label + ', ejercicio ' + (j + 1)));
     const warm = Array.isArray(r.warmup) ? r.warmup.map((e, j) => {
@@ -183,6 +199,7 @@ function normalize(d) {   // acepta {routines:[...]} y, por compatibilidad, el f
     const allTime = exercises.every(e => e.time != null);
     if ((type || (allTime ? 'intervalos' : 'fuerza')) === 'intervalos') {
       if (!allTime) throw new Error(label + ': una rutina de intervalos solo admite ejercicios por tiempo (usa "time", o "work" en la rutina).');
+      if (r.exercises.concat(r.warmup || []).some(y => y && ['reps', 'weight', 'time'].some(f => Array.isArray(y[f])))) throw new Error(label + ': una rutina de intervalos no admite listas con un valor por serie (el circuito repite cada estación en todas las rondas).');
       const given = Math.max(0, ...r.exercises.map(e => parseInt(e.sets) || 0));
       const rounds = r.rounds != null ? parseInt(r.rounds) : (given || 3), rr = num(r.roundRest);
       if (!(rounds >= 1 && rounds <= 20)) throw new Error(label + ': "rounds" debe ser un número entre 1 y 20.');
@@ -248,12 +265,24 @@ function startWorkout(r) {
         return {
           name: e.name, note: e.note || '', mode: t ? 'time' : 'reps', hasW: e.weight != null,
           reps: t ? undefined : e.reps, time: t ? e.time : undefined, rest: t ? e.rest || 0 : 0, pw: e.weight,
-          sets: Array.from({ length: e.sets }, () => ({ reps: t ? undefined : first(e.reps), weight: e.weight, time: t ? e.time : undefined, done: false }))
+          sets: Array.from({ length: e.sets }, (_, k) => {   // valores propios de cada serie (los últimos usados), o los del JSON
+            const v = (e.sv && e.sv[k]) || {};
+            return { reps: t ? undefined : (v.reps ?? first(e.reps)), weight: v.weight ?? e.weight, time: t ? (v.time ?? e.time) : undefined, done: false };
+          })
         };
       })
     };
   }
   exIdx = 0; saveCur(); view = 'workout'; keepAwake(); draw();
+}
+function persistEx(i) {   // guarda en la rutina los valores de cada serie, para la próxima vez
+  if (!cur || cur.circuit) return;
+  const e = cur.exercises[i], rt = e && plan.routines.find(x => x.id === cur.routineId); if (!rt) return;
+  const d = rt.exercises[i] && rt.exercises[i].name === e.name ? rt.exercises[i] : rt.exercises.find(x => x.name === e.name);
+  if (!d) return;
+  d.sets = e.sets.length;
+  d.sv = e.sets.map(s => { const o = {}; ['reps', 'weight', 'time'].forEach(f => { if (s[f] != null) o[f] = s[f]; }); return o; });
+  savePlan();
 }
 function saveEdit() {
   const e = cur.exercises[exIdx], t = e.mode === 'time', v = id => $('#' + id).value.trim(), n = parseInt(v('ed-sets'));
@@ -266,13 +295,19 @@ function saveEdit() {
     if (!(a > 0) || r == null || r < 0) return alert('Pon una actividad mayor que 0 y un descanso de 0 o más.');
   } else {
     reps = v('ed-reps');
-    if (!/^\d+(-\d+)?$/.test(reps)) return alert('Repeticiones no válidas (por ejemplo 10 u 8-12).');
+    if (!/^\d+(-\d+)*$/.test(reps)) return alert('Repeticiones no válidas (por ejemplo 10, 8-12 o 15-12-10).');
   }
+  const chW = w !== e.pw, chV = t ? a !== e.time : reps !== String(e.reps);   // solo se reescribe lo que has cambiado: así se conservan los valores distintos de cada serie
   while (e.sets.length < n) e.sets.push({ done: false });
   e.sets.length = n;
   e.pw = w; e.hasW = w !== undefined;
   if (t) { e.time = a; e.rest = r; } else e.reps = reps;
-  e.sets.forEach(s => { if (!s.done) { s.weight = w; if (t) s.time = a; else s.reps = first(reps); } });
+  e.sets.forEach(s => {
+    if (s.done) return;
+    const fresh = s.weight === undefined && s.reps === undefined && s.time === undefined;   // serie nueva
+    if (chW || fresh) s.weight = w;
+    if (chV || fresh) { if (t) s.time = a; else s.reps = first(reps); }
+  });
   const rt = plan.routines.find(x => x.id === cur.routineId), d = rt && rt.exercises.find(x => x.name === e.name);
   if (d) {   // queda guardado en la rutina para las próximas veces
     d.sets = n;
@@ -280,6 +315,7 @@ function saveEdit() {
     if (t) { d.time = a; d.rest = r; } else d.reps = reps;
     savePlan();
   }
+  persistEx(exIdx);
   editing = false; saveCur(); draw(true);
 }
 function saveCircuitEdit() {
@@ -310,6 +346,7 @@ function setStationWeight(i, val) {
   saveCur();
 }
 function finish() {
+  if (!cur.circuit) cur.exercises.forEach((_, i) => persistEx(i));
   if (cur.exercises.some(e => e.sets.some(s => !s.done)) && !confirm('Hay series sin marcar. ¿Terminar igualmente?')) return;
   hist.push({ ...cur, end: Date.now(), complete: cur.exercises.every(e => e.sets.every(s => s.done)) }); saveHist();
   cur = null; saveCur(); stopT(); editing = false; view = 'hist'; draw();
@@ -446,7 +483,7 @@ function editorHtml(e) {
        : `<label>Repeticiones<input id="ed-reps" value="${esc(e.reps)}"></label>`) +
     `<label>Peso (kg)<input id="ed-w" inputmode="decimal" value="${e.pw ?? ''}"></label>
     <div class="nav"><button class="btn" data-act="edcancel">Cancelar</button><button class="btn p" data-act="edsave">Guardar</button></div>
-    <p class="mut">Se guarda en la rutina para las próximas veces.</p></div>`;
+    <p class="mut">Aplica a las series pendientes solo lo que cambies aquí. El valor de cada serie lo editas en su fila y se guarda solo.</p></div>`;
 }
 function circuitEditor() {
   const c = cur.circuit, e = cur.exercises[c.warm] || {};
@@ -498,7 +535,9 @@ function workout() {
     (t ? `<label><input inputmode="numeric" data-f="time" data-i="${i}" value="${s.time ?? ''}"><small>s</small></label>`
        : `<label><input inputmode="numeric" data-f="reps" data-i="${i}" value="${s.reps ?? ''}"><small>reps</small></label>`) +
     `<button class="chk" data-act="chk" data-i="${i}" aria-label="Marcar serie">${s.done ? '✓' : ''}</button></div>`).join('');
-  const target = e.sets.length + ' × ' + (t ? e.time + ' s' + (e.rest ? ' · descanso ' + e.rest + ' s' : '') : e.reps) + (e.hasW ? ' · ' + e.pw + ' kg' : '');
+  const vals = f => [...new Set(e.sets.map(s => s[f]).filter(x => x != null))].sort((x, y) => x - y);
+  const rg = (a, d) => a.length > 1 ? a[0] + '-' + a[a.length - 1] : a.length ? String(a[0]) : String(d);
+  const target = e.sets.length + ' × ' + (t ? rg(vals('time'), e.time) + ' s' + (e.rest ? ' · descanso ' + e.rest + ' s' : '') : e.reps) + (e.hasW ? ' · ' + rg(vals('weight'), e.pw) + ' kg' : '');
   return `<div class="top"><span class="mut">${esc(cur.name)} · ${exIdx + 1}/${n}</span></div>
     <div class="dots">${dots}</div><h2>${esc(e.name)}</h2>
     <div class="top"><div class="tgt">${esc(target)}</div><button class="btn s" data-act="edit">Ajustar</button></div>
@@ -584,6 +623,7 @@ document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.id === 'exsel') { statEx = t.value; draw(true); }
   else if (t.dataset && t.dataset.cw != null && cur) setStationWeight(+t.dataset.cw, t.value);
+  else if (t.dataset && t.dataset.f && cur) persistEx(exIdx);
 });
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
@@ -599,8 +639,8 @@ document.addEventListener('click', ev => {
   else if (a === 'edsave') { if (cur.circuit) saveCircuitEdit(); else saveEdit(); }
   else if (a === 'cchk') { const s = cur.exercises[+b.dataset.e].sets[+b.dataset.i]; s.done = !s.done; saveCur(); draw(true); }
   else if (a === 'tplay') playPause();
-  else if (a === 'next') { exIdx++; editing = false; draw(); }
-  else if (a === 'prev') { exIdx--; editing = false; draw(); }
+  else if (a === 'next') { persistEx(exIdx); exIdx++; editing = false; draw(); }
+  else if (a === 'prev') { persistEx(exIdx); exIdx--; editing = false; draw(); }
   else if (a === 'finish') finish();
   else if (a === 'reset') {
     if (!confirm('¿Reiniciar el entrenamiento? Se borran las series marcadas y empiezas desde el primer ejercicio.')) return;

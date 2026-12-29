@@ -1,0 +1,94 @@
+{
+  "routines": [
+    {
+      "id": "z1-s1", "name": "Sesión 1: pierna y tirón (completa)", "type": "fuerza", "zona": "completo", "minutes": 90,
+      "warmup": [
+        {"name": "Bici estática Z1 (calentamiento)", "sets": 1, "time": 600, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ],
+      "exercises": [
+        {"name": "Sentadilla sumo con pesa", "sets": 4, "reps": 12, "weight": 20},
+        {"name": "Máquina de sentadillas", "sets": 4, "reps": 10, "weight": 45, "note": "Peso por lado (discos a cada lado)."},
+        {"name": "Zancada atrás con mancuerna", "sets": 3, "reps": 10, "note": "Reps por pierna. Peso: kg por mancuerna"},
+        {"name": "Pull-up", "sets": 4, "reps": 12},
+        {"name": "Remo con barra", "sets": 4, "reps": "15-8", "weight": 5, "note": "Peso por lado (discos a cada lado). Pirámide 15-12-10-8"},
+        {"name": "Curl de bíceps con mancuernas", "sets": 3, "reps": 15, "weight": 6},
+        {"name": "Plancha lateral", "sets": 4, "time": 30, "rest": 10, "note": "Alterna lado en cada serie: impares derecha, pares izquierda"},
+        {"name": "Plancha frontal", "sets": 1, "time": 50, "rest": 0},
+        {"name": "Bici estática Z1 (final)", "sets": 1, "time": 1800, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ]
+    },
+    {
+      "id": "z1-s2", "name": "Sesión 2: glúteo, empuje de pierna y remo (completa)", "type": "fuerza", "zona": "completo", "minutes": 90,
+      "warmup": [
+        {"name": "Bici estática Z1 (calentamiento)", "sets": 1, "time": 600, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ],
+      "exercises": [
+        {"name": "Hip thrust con barra", "sets": 4, "reps": 12, "weight": 45, "note": "Peso por lado (discos a cada lado)."},
+        {"name": "Step-up con kettlebell (pie adelantado)", "sets": 4, "reps": 12, "weight": 25, "note": "Reps por pierna. Sube y baja con el pie adelantado. Variante: con mancuernas"},
+        {"name": "Prensa de piernas", "sets": 4, "reps": 12, "weight": 30, "note": "Peso anotado: 30 por lado"},
+        {"name": "Máquina sentada (brazos)", "sets": 3, "reps": "15-10", "weight": 33, "note": "Pirámide 15-12-10. Peso anotado 33/40: empieza con 33"},
+        {"name": "Remo con discos (plate loaded)", "sets": 3, "reps": "15-10", "weight": 15, "note": "Peso por lado (discos a cada lado). Pirámide 15-12-10"},
+        {"name": "Extensión de tríceps sobre la cabeza", "sets": 3, "reps": 15, "weight": 6, "note": "Reps asumidas: 15"},
+        {"name": "Elevación de pelvis con fitball", "sets": 3, "reps": 12},
+        {"name": "Abdominales inclinadas", "sets": 3, "reps": 33, "note": "100 en total, repartidas en las series"},
+        {"name": "Bici estática Z1 (final)", "sets": 1, "time": 1500, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ]
+    },
+    {
+      "id": "z1-s3", "name": "Sesión 3: potencia y estabilidad (completa)", "type": "fuerza", "zona": "completo", "minutes": 90,
+      "warmup": [
+        {"name": "Bici estática Z1 (calentamiento)", "sets": 1, "time": 600, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ],
+      "exercises": [
+        {"name": "Sentadilla apoyada en la pared", "sets": 4, "time": 45, "rest": 30, "note": "Baja hasta el ángulo marcado y aguanta"},
+        {"name": "Sentadilla con press de hombros", "sets": 3, "reps": 10, "note": "Con mancuernas. Pon el peso desde Ajustar"},
+        {"name": "Arrancada con mancuerna", "sets": 3, "reps": 8, "note": "Reps por brazo. Explosiva, técnica ante todo"},
+        {"name": "Sentadilla a una pierna desde sentado", "sets": 4, "reps": 12, "note": "Reps por pierna"},
+        {"name": "Curl de bíceps con barra", "sets": 3, "reps": 15, "weight": 5, "note": "Peso por lado (discos a cada lado)."},
+        {"name": "Pull-up", "sets": 4, "reps": 12},
+        {"name": "Plancha con dos apoyos", "sets": 3, "time": 30, "rest": 15, "note": "Levanta un brazo o una pierna sin girar la cadera"},
+        {"name": "Plancha frontal", "sets": 1, "time": 50, "rest": 0},
+        {"name": "Bici estática Z1 (final)", "sets": 1, "time": 2100, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ]
+    },
+    {
+      "id": "z1-x1", "name": "Exprés 1: pierna y tirón (exprés)", "type": "fuerza", "zona": "completo", "minutes": 35,
+      "warmup": [
+        {"name": "Bici estática Z1 (calentamiento)", "sets": 1, "time": 300, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ],
+      "exercises": [
+        {"name": "Sentadilla sumo con pesa", "sets": 3, "reps": 12, "weight": 20},
+        {"name": "Zancada atrás con mancuerna", "sets": 3, "reps": 10, "note": "Reps por pierna. Peso: kg por mancuerna"},
+        {"name": "Pull-up", "sets": 3, "reps": 12},
+        {"name": "Plancha frontal", "sets": 1, "time": 50, "rest": 0},
+        {"name": "Bici estática Z1 (final)", "sets": 1, "time": 480, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ]
+    },
+    {
+      "id": "z1-x2", "name": "Exprés 2: glúteo y remo (exprés)", "type": "fuerza", "zona": "completo", "minutes": 35,
+      "warmup": [
+        {"name": "Bici estática Z1 (calentamiento)", "sets": 1, "time": 300, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ],
+      "exercises": [
+        {"name": "Hip thrust con barra", "sets": 3, "reps": 12, "weight": 45, "note": "Peso por lado (discos a cada lado)."},
+        {"name": "Prensa de piernas", "sets": 3, "reps": 12, "weight": 30, "note": "Peso anotado: 30 por lado"},
+        {"name": "Remo con discos (plate loaded)", "sets": 3, "reps": "15-10", "weight": 15, "note": "Peso por lado (discos a cada lado). Pirámide 15-12-10"},
+        {"name": "Elevación de pelvis con fitball", "sets": 3, "reps": 12},
+        {"name": "Bici estática Z1 (final)", "sets": 1, "time": 480, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ]
+    },
+    {
+      "id": "z1-x3", "name": "Exprés 3: potencia y core (exprés)", "type": "fuerza", "zona": "completo", "minutes": 30,
+      "warmup": [
+        {"name": "Bici estática Z1 (calentamiento)", "sets": 1, "time": 300, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ],
+      "exercises": [
+        {"name": "Sentadilla apoyada en la pared", "sets": 3, "time": 45, "rest": 30, "note": "Baja hasta el ángulo marcado y aguanta"},
+        {"name": "Sentadilla con press de hombros", "sets": 3, "reps": 10, "note": "Con mancuernas. Pon el peso desde Ajustar"},
+        {"name": "Curl de bíceps con barra", "sets": 3, "reps": 15, "weight": 5, "note": "Peso por lado (discos a cada lado)."},
+        {"name": "Plancha con dos apoyos", "sets": 3, "time": 30, "rest": 15, "note": "Levanta un brazo o una pierna sin girar la cadera"},
+        {"name": "Bici estática Z1 (final)", "sets": 1, "time": 480, "rest": 0, "note": "Zona 1: muy suave, podrías hablar con frases completas"}
+      ]
+    }
+  ]
+}

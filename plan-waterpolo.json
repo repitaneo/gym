@@ -1,0 +1,36 @@
+{
+  "routines": [
+    {
+      "id": "wp-a", "name": "Waterpolo · Día A: piernas y empuje", "type": "fuerza", "zona": "completo", "minutes": 50,
+      "warmup": [
+        {"name": "Bici estática (calentamiento)", "sets": 1, "time": 300, "rest": 0, "note": "Muy suave, solo para entrar en calor"}
+      ],
+      "exercises": [
+        {"name": "Prensa de piernas", "sets": 3, "reps": "10-12", "note": "Pies a la anchura de los hombros. No bloquees las rodillas arriba"},
+        {"name": "Press de pecho en máquina", "sets": 3, "reps": "10-12", "note": "Espalda apoyada en el respaldo. Empuja sin subir los hombros"},
+        {"name": "Curl femoral sentada", "sets": 3, "reps": "10-12", "note": "Movimiento lento y controlado"},
+        {"name": "Jalón al pecho en máquina", "sets": 3, "reps": "10-12", "note": "Baja la barra al pecho, escápulas hacia abajo y atrás"},
+        {"name": "Abducción de cadera en máquina", "sets": 3, "reps": "12-15", "note": "Controlado. Refuerza la cadera para el batido de piernas"},
+        {"name": "Press de hombros en máquina", "sets": 3, "reps": "10-12", "note": "Carga moderada, sin arquear la espalda"},
+        {"name": "Elevación de gemelos en máquina", "sets": 3, "reps": "12-15", "note": "Recorrido completo, pausa arriba"},
+        {"name": "Crunch en máquina de abdominales", "sets": 3, "reps": "12-15", "note": "Espira al encoger el abdomen, no tires con el cuello"}
+      ]
+    },
+    {
+      "id": "wp-b", "name": "Waterpolo · Día B: piernas y tirón", "type": "fuerza", "zona": "completo", "minutes": 55,
+      "warmup": [
+        {"name": "Bici estática (calentamiento)", "sets": 1, "time": 300, "rest": 0, "note": "Muy suave, solo para entrar en calor"}
+      ],
+      "exercises": [
+        {"name": "Extensión de cuádriceps", "sets": 3, "reps": "10-12", "note": "Sube sin golpe y baja lento"},
+        {"name": "Remo sentado en máquina", "sets": 3, "reps": "10-12", "note": "Pecho apoyado, junta las escápulas al final"},
+        {"name": "Prensa de piernas con pies altos", "sets": 3, "reps": "10-12", "note": "Pies altos en la plataforma: más glúteo e isquios. No bloquees las rodillas"},
+        {"name": "Aducción de cadera en máquina", "sets": 3, "reps": "12-15", "note": "Controlado. Cadera y piernas para el batido"},
+        {"name": "Pec deck inverso", "sets": 3, "reps": "12-15", "note": "Carga ligera. Deltoides posterior y estabilidad del hombro para el lanzamiento"},
+        {"name": "Press de pecho inclinado en máquina", "sets": 3, "reps": "10-12", "note": "Espalda apoyada, sin elevar los hombros"},
+        {"name": "Extensión de lumbares en máquina", "sets": 3, "reps": "12-15", "note": "Rango corto, sin hiperextender la espalda"},
+        {"name": "Rotación de tronco en máquina", "sets": 3, "reps": "12", "note": "Reps por lado. Gira desde el tronco, sin tirones"}
+      ]
+    }
+  ]
+}

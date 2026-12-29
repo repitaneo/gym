@@ -1,0 +1,28 @@
+{
+  "routines": [
+    {
+      "id": "dia-a-cuadriceps-gluteo", "name": "Día A (lunes): cuádriceps y glúteo", "type": "fuerza", "zona": "pierna",
+      "exercises": [
+        {"name": "Sentadilla búlgara", "sets": 3, "reps": "8-12", "weight": 12, "note": "Reps por pierna."},
+        {"name": "Prensa monopodal", "sets": 3, "reps": "8-12", "weight": 20, "note": "Reps por pierna."},
+        {"name": "Puente de glúteo", "sets": 3, "reps": "8-12", "weight": 40},
+        {"name": "Elevación de talón a una pierna (gemelo, rodilla recta)", "sets": 3, "reps": "10-12", "note": "Reps por pierna."},
+        {"name": "Gomas en tobillo para cadera", "sets": 3, "reps": "12-15", "note": "Reps por pierna. Goma en los tobillos"},
+        {"name": "Plancha frontal", "sets": 3, "time": 40, "rest": 15},
+        {"name": "Plancha lateral", "sets": 4, "time": 30, "rest": 10, "note": "Alterna lado en cada serie: impares derecha, pares izquierda. Con frontal y lateral suman 5 min"}
+      ]
+    },
+    {
+      "id": "dia-b-isquios-gluteo", "name": "Día B (jueves): isquios y glúteo", "type": "fuerza", "zona": "pierna",
+      "exercises": [
+        {"name": "Rumano monopodal", "sets": 3, "reps": "8-12", "weight": 12, "note": "Reps por pierna."},
+        {"name": "Isquios monopodal", "sets": 3, "reps": "8-12", "weight": 7.5, "note": "Reps por pierna."},
+        {"name": "Extensión de glúteo", "sets": 3, "reps": "8-12", "weight": 8, "note": "Reps por pierna."},
+        {"name": "Elevación de talón con rodilla flexionada (sóleo)", "sets": 3, "reps": "12-15"},
+        {"name": "Gomas en tobillo para cadera", "sets": 2, "reps": "12-15", "note": "Reps por pierna. Opcional, suave. Goma en los tobillos"},
+        {"name": "Plancha frontal", "sets": 3, "time": 40, "rest": 15},
+        {"name": "Plancha lateral", "sets": 4, "time": 30, "rest": 10, "note": "Alterna lado en cada serie: impares derecha, pares izquierda. Con frontal y lateral suman 5 min"}
+      ]
+    }
+  ]
+}

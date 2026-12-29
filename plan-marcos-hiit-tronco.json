@@ -1,0 +1,18 @@
+{
+  "routines": [
+    {
+      "id": "marcos-hiit-tronco", "name": "HIIT tronco superior (45/15)", "type": "intervalos", "zona": "tronco",
+      "work": 45, "rest": 15, "rounds": 4, "minutes": 25,
+      "warmup": [
+        {"name": "Movilidad de hombros y torácica", "sets": 2, "note": "Círculos de brazos, wall slides y rotaciones de tronco"}
+      ],
+      "exercises": [
+        {"name": "Press de pecho con mancuernas (HIIT)", "weight": 10, "note": "Peso: kg por mancuerna. Tumbado en banco o en el suelo, baja controlado y empuja rápido"},
+        {"name": "Remo inclinado con dos mancuernas (HIIT)", "weight": 10, "note": "Las mismas mancuernas que el press de pecho. Tronco a 45°, espalda neutra, junta las escápulas"},
+        {"name": "Press militar con mancuernas (HIIT)", "weight": 6, "note": "Peso: kg por mancuerna. De pie, abdomen firme y sin arquear la espalda"},
+        {"name": "Pájaros con mancuernas (HIIT)", "weight": 4, "note": "Peso: kg por mancuerna. Tronco inclinado, codos ligeramente flexionados; deltoides posterior y postura al correr"},
+        {"name": "Plancha con toque de hombro (HIIT)", "note": "Sin peso. Pies separados, cadera quieta mientras tocas el hombro contrario alternando"}
+      ]
+    }
+  ]
+}
