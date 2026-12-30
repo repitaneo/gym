@@ -890,12 +890,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && cu
 function routineCard(r) {
   const st = stats(r.id);
   const dates = st.last.length
-    ? st.last.map(h => `<span class="dt ${h.complete ? 'ok' : 'ko'}">${h.complete ? '✓' : '✗'} ${dstr(h.start)} · ${weekLabel(h.start)}</span>`).join('')
+    ? st.last.map(h => `<span class="dt ${h.complete ? 'ok' : 'ko'}">${h.complete ? '✓' : '✗'} ${dstr(h.start)} · ${weekLabel(h.start)}${h.complete ? '' : ' · ' + pctOf(h) + ' %'}</span>`).join('')
     : '<span class="dt mut">Sin entrenamientos todavía</span>';
   return `<button class="card" data-act="start" data-id="${esc(r.id)}"><b>${esc(r.name)}</b>
     <span>${tag(r)} ${sizeText(r)}${r.minutes ? ' · ~' + r.minutes + ' min' : ''} · completada ${st.count} ${st.count === 1 ? 'vez' : 'veces'}</span>${dates}</button>`;
 }
 const dkey = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const pctOf = h => { const all = h.exercises.reduce((a, e) => a + e.sets.length, 0), dn = h.exercises.reduce((a, e) => a + e.sets.filter(q => q.done).length, 0); return all ? Math.floor(dn * 100 / all) : 0; };   // hacia abajo: una sesión incompleta nunca marca 100 %
+const incTxt = h => '✗ incompleta · ' + pctOf(h) + ' % hecho';
 const minsOf = h => h.end ? Math.min(240, Math.max(1, Math.round((h.end - h.start) / 60000))) : 0;
 const cfgGet = () => ({ name: String(LS.get('gym.name', '') || ''), goals: { day: 45, week: 150, sessions: 3, ...LS.get('gym.goals', {}) }, theme: LS.get('gym.theme', 'dark') });
 let selDay = null;
@@ -918,7 +920,7 @@ function home() {
   const sel = days.find(x => x.k === selDay), hm = t => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const detail = sel.hs.length ? sel.hs.map(h => {
     const tot = h.exercises.reduce((a, e) => a + e.sets.length, 0), dn = h.exercises.reduce((a, e) => a + e.sets.filter(q => q.done).length, 0);
-    return `<div class="hw"><div class="top"><b>${esc(h.name)}<span class="st ${h.complete ? 'ok' : 'ko'}">${h.complete ? '✓ completa' : '✗ incompleta'}</span></b><span class="mut">${hm(h.start)}</span></div><p class="mut">${minsOf(h)} min · ${dn}/${tot} series</p></div>`;
+    return `<div class="hw"><div class="top"><b>${esc(h.name)}<span class="st ${h.complete ? 'ok' : 'ko'}">${h.complete ? '✓ completa' : incTxt(h)}</span></b><span class="mut">${hm(h.start)}</span></div><p class="mut">${minsOf(h)} min · ${dn}/${tot} series</p></div>`;
   }).join('') : `<div class="hw"><p class="mut" style="margin:0">${selDay === tk ? 'Hoy todavía no has entrenado.' : 'Sin actividad este día.'}</p></div>`;
   const w7 = days.reduce((a, x) => a + x.m, 0), s7 = days.reduce((a, x) => a + x.hs.length, 0);
   const fecha = new Date(now).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -1027,7 +1029,7 @@ function histView() {
       const ok = e.sets.filter(s => s.done);
       return `<b>${esc(e.name)}</b>: ` + (ok.map(sfmt).join(', ') || '—') + (ok.length < e.sets.length ? ` <span class="ko">(${ok.length}/${e.sets.length})</span>` : '');
     }).join('<br>');
-    return `<div class="hw"><div class="top"><b>${esc(w.name)}<span class="st ${w.complete ? 'ok' : 'ko'}">${w.complete ? '✓ completa' : '✗ incompleta'}</span></b><span class="mut">${dstr(w.start)}</span></div>
+    return `<div class="hw"><div class="top"><b>${esc(w.name)}<span class="st ${w.complete ? 'ok' : 'ko'}">${w.complete ? '✓ completa' : incTxt(w)}</span></b><span class="mut">${dstr(w.start)}</span></div>
       <p class="mut">${mins} min · ${Math.round(vol(w))} kg de volumen</p><p>${lines}</p>
       <button class="link" style="color:var(--bad);padding-bottom:0" data-act="del" data-t="${w.start}">Borrar</button></div>`;
   }).join('') || '<p class="mut">Aún no hay entrenamientos. Termina uno y aparecerá aquí.</p>';
